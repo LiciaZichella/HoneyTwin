@@ -1,8 +1,19 @@
-const express = require('express'); //importare express, commonjs 
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
 
-const app = express(); //creare un'applicazione express
-
+const app = express();
 const port = 3000;
+
+mongoose.connect(process.env.MONGO_URI);
+
+const db = mongoose.connection;
+db.once('open', () => {
+  console.log('Connesso a MongoDB Atlas');
+});
+db.on('error', (err) => {
+  console.error('Errore di connessione a MongoDB:', err);
+});
 
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
