@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
-const Ticket = require('./models/ticket');
+const ticketRoutes = require("./routes/tickets");
 
 const app = express();
 const port = 3000;
@@ -28,26 +28,7 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-app.get('/api/tickets', (req, res) => {
-  Ticket.find()
-    .then((tickets) => res.json(tickets))
-    .catch((err) => res.status(500).json({ error: 'Errore nel recupero dei ticket' }));
-});
-
-app.post('/api/tickets', (req, res) => {
-  const nuovoTicket = new Ticket({
-    area: req.body.area,
-    prodotto: req.body.prodotto,
-    descrizione: req.body.descrizione,
-    dettagli: req.body.dettagli,
-    criteriAccettazione: req.body.criteriAccettazione,
-    prioritaCliente: req.body.prioritaCliente
-  });
-
-  nuovoTicket.save()
-    .then((ticketSalvato) => res.status(201).json(ticketSalvato))
-    .catch((err) => res.status(400).json({ error: err.message }));
-});
+app.use("/api/tickets", ticketRoutes);
 
 app.listen(port, () => {
   console.log(`Server in ascolto sulla porta ${port}`);
