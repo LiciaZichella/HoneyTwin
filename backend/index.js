@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
-const Incident = require('./models/incident');
+const Ticket = require('./models/ticket');
 
 const app = express();
 const port = 3000;
@@ -28,26 +28,24 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-app.get('/', (req, res) => {
-  res.json({ message: 'Il server Mini-SOC è attivo' });
+app.get('/api/tickets', (req, res) => {
+  Ticket.find()
+    .then((tickets) => res.json(tickets))
+    .catch((err) => res.status(500).json({ error: 'Errore nel recupero dei ticket' }));
 });
 
-app.get('/api/incidents', (req, res) => {
-  Incident.find()
-    .then((incidenti) => res.json(incidenti))
-    .catch((err) => res.status(500).json({ error: 'Errore nel recupero degli incidenti' }));
-});
-
-app.post('/api/incidents', (req, res) => {
-  const nuovoIncidente = new Incident({
-    titolo: req.body.titolo,
+app.post('/api/tickets', (req, res) => {
+  const nuovoTicket = new Ticket({
+    area: req.body.area,
+    prodotto: req.body.prodotto,
     descrizione: req.body.descrizione,
-    gravita: req.body.gravita,
-    categoria: req.body.categoria
+    dettagli: req.body.dettagli,
+    criteriAccettazione: req.body.criteriAccettazione,
+    prioritaCliente: req.body.prioritaCliente
   });
 
-  nuovoIncidente.save()
-    .then((incidenteSalvato) => res.status(201).json(incidenteSalvato))
+  nuovoTicket.save()
+    .then((ticketSalvato) => res.status(201).json(ticketSalvato))
     .catch((err) => res.status(400).json({ error: err.message }));
 });
 
