@@ -49,7 +49,13 @@ const ticketSchema = new mongoose.Schema({
   },
   chiusoIl: {
     type: Date
-  }
+  },
+  slaOre: { 
+    type: Number
+  },
+  scadenza: { 
+    type: Date 
+  },
 }, {
   timestamps: true
 });
