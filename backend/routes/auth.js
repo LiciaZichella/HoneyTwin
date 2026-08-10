@@ -3,6 +3,24 @@ const router = express.Router();
 const bcrypt = require("bcrypt");
 const User = require("../models/user");
 const jwt = require("jsonwebtoken");
+const autentica = require("../middleware/autentica");
+
+router.get("/me", autentica, (req, res) => {
+  User.findById(req.utente.id)
+    .then((utente) => {
+      if (!utente) {
+        return res.status(404).json({ error: "Utente non trovato" });
+      }
+      res.json({
+        _id: utente._id,
+        nome: utente.nome,
+        email: utente.email,
+        ruolo: utente.ruolo,
+        azienda: utente.azienda,
+      });
+    })
+    .catch((err) => res.status(500).json({ error: "Errore" }));
+});
 
 router.post("/register", (req, res) => {
   bcrypt.hash(req.body.password, 10)
