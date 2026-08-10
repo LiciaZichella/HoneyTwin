@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcrypt");
 const User = require("../models/user");
+const jwt = require("jsonwebtoken");
 
 router.post("/register", (req, res) => {
   bcrypt.hash(req.body.password, 10)
@@ -29,6 +30,39 @@ router.post("/register", (req, res) => {
       }
       res.status(400).json({ error: err.message });
     });
+});
+
+router.post("/login", (req, res) => {
+  User.findOne({ email: req.body.email })
+    .then((utente) => {
+      if (!utente) {
+        return res.status(401).json({ error: "Credenziali non valide" });
+      }
+
+      return bcrypt.compare(req.body.password, utente.passwordHash).then((corrisponde) => {
+        if (!corrisponde) {
+          return res.status(401).json({ error: "Credenziali non valide" });
+        }
+
+        const token = jwt.sign(
+          { id: utente._id, ruolo: utente.ruolo },
+          process.env.JWT_SECRET,
+          { expiresIn: "1d" }
+        );
+
+        res.json({
+          token: token,
+          utente: {
+            _id: utente._id,
+            nome: utente.nome,
+            email: utente.email,
+            ruolo: utente.ruolo,
+            azienda: utente.azienda,
+          },
+        });
+      });
+    })
+    .catch((err) => res.status(500).json({ error: "Errore nel login" }));
 });
 
 module.exports = router;
