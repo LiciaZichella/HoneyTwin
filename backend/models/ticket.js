@@ -56,6 +56,10 @@ const ticketSchema = new mongoose.Schema({
   scadenza: { 
     type: Date 
   },
+  autore: { 
+    type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  assegnatario: { 
+    type: mongoose.Schema.Types.ObjectId, ref: "User" },
 }, {
   timestamps: true
 });

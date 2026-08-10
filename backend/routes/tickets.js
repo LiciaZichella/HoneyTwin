@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const Ticket = require("../models/ticket");
+const autentica = require("../middleware/autentica");
+const authorize = require("../middleware/authorize");
 const ORE_SLA = { urgente: 4, alta: 8, media: 24, bassa: 72 };
 const TRANSIZIONI = {
   aperto: ["in carico"],
@@ -10,13 +12,21 @@ const TRANSIZIONI = {
   chiuso: [],
 };
 
-router.get("/", (req, res) => {
-  Ticket.find()
+router.get("/", autentica, (req, res) => {
+  const filtro = {};
+  let campi = ""; // stringa vuota = tutti i campi
+
+  if (req.utente.ruolo === "cliente") {
+    filtro.autore = req.utente.id;   // solo i propri ticket
+    campi = "-prioritaInterna";      // e senza la priorità interna
+  }
+
+  Ticket.find(filtro).select(campi)
     .then((tickets) => res.json(tickets))
     .catch((err) => res.status(500).json({ error: "Errore nel recupero dei ticket" }));
 });
 
-router.post("/", (req, res) => {
+router.post("/", autentica, (req, res) => {
   const slaOre = ORE_SLA[req.body.prioritaCliente];
   const scadenza = new Date(Date.now() + slaOre * 60 * 60 * 1000);
 
@@ -29,6 +39,7 @@ router.post("/", (req, res) => {
     prioritaCliente: req.body.prioritaCliente,
     slaOre: slaOre,
     scadenza: scadenza,
+    autore: req.utente.id,
   });
 
   nuovoTicket.save()
@@ -36,8 +47,10 @@ router.post("/", (req, res) => {
     .catch((err) => res.status(400).json({ error: err.message }));
 });
 
-router.get("/:id", (req, res) => {
+router.get("/:id", autentica, (req, res) => {
   Ticket.findById(req.params.id)
+    .populate("autore", "nome email ruolo azienda")
+    .populate("assegnatario", "nome email ruolo")
     .then((ticket) => {
       if (!ticket) {
         return res.status(404).json({ error: "Ticket non trovato" });
@@ -47,7 +60,7 @@ router.get("/:id", (req, res) => {
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
 });
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", autentica, authorize(3), (req, res) => {
   Ticket.deleteOne({ _id: req.params.id })
     .then((risultato) => {
       if (risultato.deletedCount === 0) {
@@ -58,7 +71,7 @@ router.delete("/:id", (req, res) => {
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
 });
 
-router.patch("/:id/stato", (req, res) => {
+router.patch("/:id/stato", autentica, authorize(2), (req, res) => {
   const nuovoStato = req.body.stato;
 
   Ticket.findById(req.params.id)
