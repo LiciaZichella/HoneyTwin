@@ -28,6 +28,9 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
+const authRoutes = require("./routes/auth");
+app.use("/api/auth", authRoutes);
+
 app.use("/api/tickets", ticketRoutes);
 
 app.listen(port, () => {
