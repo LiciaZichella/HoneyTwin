@@ -31,6 +31,9 @@ app.use(express.json());
 const authRoutes = require("./routes/auth");
 app.use("/api/auth", authRoutes);
 
+const statsRoutes = require("./routes/stats");
+app.use("/api/stats", statsRoutes);
+
 app.use("/api/tickets", ticketRoutes);
 
 app.listen(port, () => {

@@ -3,6 +3,7 @@ const router = express.Router();
 const Ticket = require("../models/ticket");
 const autentica = require("../middleware/autentica");
 const authorize = require("../middleware/authorize");
+const Comment = require("../models/comment");
 const ORE_SLA = { urgente: 4, alta: 8, media: 24, bassa: 72 };
 const TRANSIZIONI = {
   aperto: [{ a: "in carico", chiPuo: "operatore" }],
@@ -212,6 +213,64 @@ router.patch("/:id/approva-riapertura", autentica, authorize(2), (req, res) => {
       ticket.richiestaRiapertura = false;
 
       return ticket.save().then((aggiornato) => res.json(aggiornato));
+    })
+    .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
+});
+
+router.get("/:id/commenti", autentica, (req, res) => {
+  Ticket.findById(req.params.id)
+    .then((ticket) => {
+      if (!ticket) {
+        return res.status(404).json({ error: "Ticket non trovato" });
+      }
+
+      const isOperatorePiu =
+        req.utente.ruolo === "operatore" || req.utente.ruolo === "admin";
+      const isAutore = ticket.autore.toString() === req.utente.id;
+      if (!isOperatorePiu && !isAutore) {
+        return res.status(403).json({ error: "Non puoi vedere questi commenti" });
+      }
+
+      const filtro = { ticket: req.params.id };
+      if (!isOperatorePiu) {
+        filtro.interno = false; // il cliente vede solo i commenti pubblici
+      }
+
+      return Comment.find(filtro)
+        .populate("autore", "nome ruolo")
+        .then((commenti) => res.json(commenti));
+    })
+    .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
+});
+
+router.post("/:id/commenti", autentica, (req, res) => {
+  Ticket.findById(req.params.id)
+    .then((ticket) => {
+      if (!ticket) {
+        return res.status(404).json({ error: "Ticket non trovato" });
+      }
+
+      const isOperatorePiu =
+        req.utente.ruolo === "operatore" || req.utente.ruolo === "admin";
+      const isAutore = ticket.autore.toString() === req.utente.id;
+      if (!isOperatorePiu && !isAutore) {
+        return res.status(403).json({ error: "Non puoi commentare questo ticket" });
+      }
+
+      // il cliente non può creare note interne: interno resta false se non è operatore
+      let interno = false;
+      if (isOperatorePiu && req.body.interno === true) {
+        interno = true;
+      }
+
+      const nuovoCommento = new Comment({
+        ticket: req.params.id,
+        autore: req.utente.id,
+        testo: req.body.testo,
+        interno: interno,
+      });
+
+      return nuovoCommento.save().then((salvato) => res.status(201).json(salvato));
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
