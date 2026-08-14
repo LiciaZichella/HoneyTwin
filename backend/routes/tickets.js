@@ -97,4 +97,16 @@ router.patch("/:id/stato", autentica, authorize(2), (req, res) => {
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
 
+router.patch("/:id/priorita-interna", autentica, authorize(2), (req, res) => {
+  Ticket.findById(req.params.id)
+    .then((ticket) => {
+      if (!ticket) {
+        return res.status(404).json({ error: "Ticket non trovato" });
+      }
+      ticket.prioritaInterna = req.body.prioritaInterna;
+      return ticket.save().then((aggiornato) => res.json(aggiornato));
+    })
+    .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
+});
+
 module.exports = router;
