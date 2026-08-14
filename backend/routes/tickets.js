@@ -5,10 +5,16 @@ const autentica = require("../middleware/autentica");
 const authorize = require("../middleware/authorize");
 const ORE_SLA = { urgente: 4, alta: 8, media: 24, bassa: 72 };
 const TRANSIZIONI = {
-  aperto: ["in carico"],
-  "in carico": ["in lavorazione", "aperto"],
-  "in lavorazione": ["risolto"],
-  risolto: ["chiuso", "in lavorazione"],
+  aperto: [{ a: "in carico", chiPuo: "operatore" }],
+  "in carico": [
+    { a: "in lavorazione", chiPuo: "assegnatario" },
+    { a: "aperto", chiPuo: "operatore" },
+  ],
+  "in lavorazione": [{ a: "risolto", chiPuo: "assegnatario" }],
+  risolto: [
+    { a: "chiuso", chiPuo: "autoreOperatore" },
+    { a: "in lavorazione", chiPuo: "operatore" },
+  ],
   chiuso: [],
 };
 
@@ -71,7 +77,7 @@ router.delete("/:id", autentica, authorize(3), (req, res) => {
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
 });
 
-router.patch("/:id/stato", autentica, authorize(2), (req, res) => {
+router.patch("/:id/stato", autentica, (req, res) => {
   const nuovoStato = req.body.stato;
 
   Ticket.findById(req.params.id)
@@ -80,14 +86,43 @@ router.patch("/:id/stato", autentica, authorize(2), (req, res) => {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
 
-      const permessi = TRANSIZIONI[ticket.stato];
-      if (!permessi.includes(nuovoStato)) {
+      // 1) la transizione è strutturalmente prevista?
+      const transizione = TRANSIZIONI[ticket.stato].find((t) => t.a === nuovoStato);
+      if (!transizione) {
         return res.status(400).json({
           error: `Transizione da '${ticket.stato}' a '${nuovoStato}' non permessa`,
         });
       }
 
+      // 2) chi chiede ha il permesso per QUESTA transizione?
+      const isOperatorePiu =
+        req.utente.ruolo === "operatore" || req.utente.ruolo === "admin";
+      const isAdmin = req.utente.ruolo === "admin";
+      const isAutore = ticket.autore.toString() === req.utente.id;
+      const isAssegnatario =
+        ticket.assegnatario && ticket.assegnatario.toString() === req.utente.id;
+
+      let permesso = false;
+      if (transizione.chiPuo === "operatore") {
+        permesso = isOperatorePiu;
+      } else if (transizione.chiPuo === "assegnatario") {
+        permesso = isAssegnatario || isAdmin;
+      } else if (transizione.chiPuo === "autoreOperatore") {
+        permesso = isAutore || isOperatorePiu;
+      }
+
+      if (!permesso) {
+        return res.status(403).json({ error: "Non hai i permessi per questa transizione" });
+      }
+
+      // 3) applico lo stato e gli effetti collaterali
       ticket.stato = nuovoStato;
+      if (nuovoStato === "in carico") {
+        ticket.assegnatario = req.utente.id; // chi prende in carico diventa assegnatario
+      }
+      if (nuovoStato === "aperto") {
+        ticket.assegnatario = null; // il ticket torna libero
+      }
       if (nuovoStato === "chiuso") {
         ticket.chiusoIl = new Date();
       }
@@ -116,6 +151,66 @@ router.patch("/:id/assegna", autentica, authorize(2), (req, res) => {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
       ticket.assegnatario = req.body.assegnatario;
+      return ticket.save().then((aggiornato) => res.json(aggiornato));
+    })
+    .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
+});
+
+router.post("/:id/riapri", autentica, (req, res) => {
+  Ticket.findById(req.params.id)
+    .then((ticket) => {
+      if (!ticket) {
+        return res.status(404).json({ error: "Ticket non trovato" });
+      }
+
+      // solo l'autore può riaprire
+      const isAutore = ticket.autore.toString() === req.utente.id;
+      if (!isAutore) {
+        return res.status(403).json({ error: "Solo l'autore può riaprire il ticket" });
+      }
+
+      // si riapre solo un ticket chiuso
+      if (ticket.stato !== "chiuso") {
+        return res.status(400).json({ error: "Il ticket non è chiuso" });
+      }
+
+      // il motivo è sempre obbligatorio
+      if (!req.body.motivoRiapertura) {
+        return res.status(400).json({ error: "Il motivo della riapertura è obbligatorio" });
+      }
+
+      const oreTrascorse = (Date.now() - ticket.chiusoIl.getTime()) / (1000 * 60 * 60);
+      ticket.motivoRiapertura = req.body.motivoRiapertura;
+
+      if (oreTrascorse <= 72) {
+        // entro 72h: riapertura immediata
+        ticket.stato = "aperto";
+        ticket.riaperture = ticket.riaperture + 1;
+      } else {
+        // oltre 72h: serve l'approvazione di un operatore
+        ticket.richiestaRiapertura = true;
+      }
+
+      return ticket.save().then((aggiornato) => res.json(aggiornato));
+    })
+    .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
+});
+
+router.patch("/:id/approva-riapertura", autentica, authorize(2), (req, res) => {
+  Ticket.findById(req.params.id)
+    .then((ticket) => {
+      if (!ticket) {
+        return res.status(404).json({ error: "Ticket non trovato" });
+      }
+
+      if (!ticket.richiestaRiapertura) {
+        return res.status(400).json({ error: "Nessuna richiesta di riapertura da approvare" });
+      }
+
+      ticket.stato = "aperto";
+      ticket.riaperture = ticket.riaperture + 1;
+      ticket.richiestaRiapertura = false;
+
       return ticket.save().then((aggiornato) => res.json(aggiornato));
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
