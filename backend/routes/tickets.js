@@ -1,4 +1,5 @@
 const express = require("express");
+const inviaWebhook = require("../webhook");
 const router = express.Router();
 const Ticket = require("../models/ticket");
 const autentica = require("../middleware/autentica");
@@ -49,7 +50,7 @@ router.post("/", autentica, (req, res) => {
     autore: req.utente.id,
   });
 
-    nuovoTicket.save()
+  nuovoTicket.save()
     .then((ticketSalvato) => {
       const io = req.app.get("io");
       io.emit("ticket:creato", ticketSalvato);
@@ -57,6 +58,11 @@ router.post("/", autentica, (req, res) => {
         perRuolo: "operatore",
         testo: `Nuovo ticket ${ticketSalvato.prioritaCliente}: ${ticketSalvato.descrizione}`,
       });
+
+      if (ticketSalvato.prioritaCliente === "urgente") {
+        inviaWebhook(ticketSalvato);
+      }
+
       res.status(201).json(ticketSalvato);
     })
     .catch((err) => res.status(400).json({ error: err.message }));
@@ -290,7 +296,7 @@ router.post("/:id/commenti", autentica, (req, res) => {
         interno: interno,
       });
 
-            return nuovoCommento.save().then((salvato) => {
+      return nuovoCommento.save().then((salvato) => {
         req.app.get("io").emit("commento:nuovo", {
           ticketId: req.params.id,
           interno: salvato.interno,
