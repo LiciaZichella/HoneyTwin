@@ -415,3 +415,79 @@ textarea {
   width: auto;
   margin: 0;
 }
+/* --- pannello admin --- */
+.admin-sezione { margin-bottom: 28px; }
+
+/* card statistiche */
+.metriche {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.metrica {
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-top: 3px solid var(--primario);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.metrica.rossa { border-top-color: var(--pericolo); }
+.metrica.ambra { border-top-color: var(--stato-carico); }
+.metrica .numero {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--primario);
+}
+.metrica.rossa .numero { color: var(--pericolo-testo); }
+.metrica.ambra .numero { color: var(--carico-testo); }
+.metrica .etichetta {
+  font-size: 13px;
+  color: var(--testo-tenue);
+}
+.distribuzione {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* pillole di stato (per la distribuzione) */
+.s-aperto        { background: var(--aperto-bg);      color: var(--aperto-testo); }
+.s-in-carico     { background: var(--carico-bg);      color: var(--carico-testo); }
+.s-in-lavorazione{ background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
+.s-risolto       { background: var(--risolto-bg);     color: var(--risolto-testo); }
+.s-chiuso        { background: var(--chiuso-bg);      color: var(--chiuso-testo); }
+
+/* pillole di ruolo */
+.r-cliente   { background: var(--aperto-bg);      color: var(--aperto-testo); }
+.r-operatore { background: var(--risolto-bg);     color: var(--risolto-testo); }
+.r-admin     { background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
+
+/* tabella */
+.tabella {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tabella th {
+  text-align: left;
+  font-size: 13px;
+  color: var(--testo-tenue);
+  background: var(--bg);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bordo);
+}
+.tabella td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bordo);
+  font-size: 14px;
+}
+.tabella tr:last-child td { border-bottom: none; }
+.tabella tr:hover td { background: var(--bg); }
+
+.bottone-pericolo { background: var(--pericolo); color: #fff; }
+.bottone-pericolo:hover { background: #a85f52; }

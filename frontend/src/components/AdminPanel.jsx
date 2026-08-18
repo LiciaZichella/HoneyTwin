@@ -43,66 +43,94 @@ function AdminPanel({ utente }) {
       .catch((err) => console.error(err));
   }
 
+    function classeStato(stato) {
+    return stato.replace(/ /g, "-");
+  }
+
   return (
     <div>
       <h2>Pannello Admin</h2>
 
-      <h3>Statistiche</h3>
-      {stats && (
-        <div>
-          <div>Ticket totali: {stats.totale}</div>
-          <div>In ritardo: {stats.inRitardo}</div>
-          <div>Tempo medio di risoluzione: {stats.tempoMedioRisoluzioneOre.toFixed(1)} ore</div>
+      <div className="admin-sezione">
+        <div className="sezione-titolo">Statistiche</div>
+        {stats && (
           <div>
-            Per stato:{" "}
-            {Object.keys(stats.perStato).map((s) => `${s}: ${stats.perStato[s]}`).join(" · ")}
-          </div>
-          <div>
-            Per priorità:{" "}
-            {Object.keys(stats.perPriorita).map((p) => `${p}: ${stats.perPriorita[p]}`).join(" · ")}
-          </div>
-        </div>
-      )}
+            <div className="metriche">
+              <div className="metrica">
+                <div className="numero">{stats.totale}</div>
+                <div className="etichetta">Ticket totali</div>
+              </div>
+              <div className="metrica rossa">
+                <div className="numero">{stats.inRitardo}</div>
+                <div className="etichetta">In ritardo</div>
+              </div>
+              <div className="metrica ambra">
+                <div className="numero">{stats.tempoMedioRisoluzioneOre.toFixed(1)}</div>
+                <div className="etichetta">Ore medie di risoluzione</div>
+              </div>
+            </div>
 
-      <h3>Gestione utenti</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Email</th>
-            <th>Azienda</th>
-            <th>Ruolo</th>
-            <th>Registrato</th>
-            <th>Azioni</th>
-          </tr>
-        </thead>
-        <tbody>
-          {utenti.map((u) => (
-            <tr key={u._id}>
-              <td>{u.nome}</td>
-              <td>{u.email}</td>
-              <td>{u.azienda || "—"}</td>
-              <td>
-                <select
-                  value={u.ruolo}
-                  onChange={(e) => cambiaRuolo(u._id, e.target.value)}
-                  disabled={u._id === utente._id}
-                >
-                  {RUOLI.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </td>
-              <td>{new Date(u.createdAt).toLocaleDateString()}</td>
-              <td>
-                <button onClick={() => eliminaUtente(u._id)} disabled={u._id === utente._id}>
-                  Elimina
-                </button>
-              </td>
+            <div className="stato-riga">Distribuzione per stato</div>
+            <div className="distribuzione">
+              {Object.keys(stats.perStato).map((s) => (
+                <span className={"pillola s-" + classeStato(s)} key={s}>{s}: {stats.perStato[s]}</span>
+              ))}
+            </div>
+
+            <div className="stato-riga" style={{ marginTop: "10px" }}>Distribuzione per priorità</div>
+            <div className="distribuzione">
+              {Object.keys(stats.perPriorita).map((p) => (
+                <span className={"pillola p-" + p} key={p}>{p}: {stats.perPriorita[p]}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="admin-sezione">
+        <div className="sezione-titolo">Gestione utenti</div>
+        <table className="tabella">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>Azienda</th>
+              <th>Ruolo</th>
+              <th>Registrato</th>
+              <th>Azioni</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {utenti.map((u) => (
+              <tr key={u._id}>
+                <td>{u.nome}</td>
+                <td>{u.email}</td>
+                <td>{u.azienda || "—"}</td>
+                <td><span className={"pillola r-" + u.ruolo}>{u.ruolo}</span></td>
+                <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td>
+                  <div className="riga-azioni">
+                    <select
+                      value={u.ruolo}
+                      onChange={(e) => cambiaRuolo(u._id, e.target.value)}
+                      disabled={u._id === utente._id}
+                    >
+                      {RUOLI.map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                    <button
+                      className="bottone-pericolo"
+                      onClick={() => eliminaUtente(u._id)}
+                      disabled={u._id === utente._id}
+                    >
+                      Elimina
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
