@@ -34,6 +34,9 @@ app.use("/api/auth", authRoutes);
 const statsRoutes = require("./routes/stats");
 app.use("/api/stats", statsRoutes);
 
+const usersRoutes = require("./routes/users");
+app.use("/api/users", usersRoutes);
+
 app.use("/api/tickets", ticketRoutes);
 
 app.listen(port, () => {

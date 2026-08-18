@@ -1,11 +1,15 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "./api";
 import Auth from "./components/Auth";
+import DashboardCliente from "./components/DashboardCliente";
+import BoardOperatore from "./components/BoardOperatore";
+import AdminPanel from "./components/AdminPanel";
 
 function App() {
   const [utente, setUtente] = useState(null);
   const [vista, setVista] = useState("landing");
   const [caricamento, setCaricamento] = useState(true);
+  const [ticketSelezionato, setTicketSelezionato] = useState(null);
 
   // all'avvio: se c'è un token, provo a ripristinare la sessione con /me
   useEffect(() => {
@@ -37,6 +41,11 @@ function App() {
     setVista("landing");
   }
 
+  function handleApriTicket(id) {
+    setTicketSelezionato(id);
+    setVista("dettaglio");
+  }
+
   if (caricamento) {
     return <p>Caricamento...</p>;
   }
@@ -49,14 +58,37 @@ function App() {
           <button onClick={() => setVista("auth")}>Accedi / Registrati</button>
         </div>
       )}
-
       {vista === "auth" && <Auth onLogin={handleLogin} />}
-
       {vista === "dashboard" && utente && (
         <div>
           <p>Benvenuto {utente.nome} — ruolo: {utente.ruolo}</p>
           <button onClick={handleLogout}>Esci</button>
-          {/* Blocco 2: qui andrà la dashboard cliente o la board operatore */}
+
+          {utente.ruolo === "admin" && (
+            <button onClick={() => setVista("admin")}>Pannello Admin</button>
+          )}
+
+          {utente.ruolo === "cliente" && (
+            <DashboardCliente onApriTicket={handleApriTicket} />
+          )}
+
+          {(utente.ruolo === "operatore" || utente.ruolo === "admin") && (
+            <BoardOperatore onApriTicket={handleApriTicket} utente={utente} />
+          )}
+        </div>
+      )}
+
+      {vista === "dettaglio" && (
+        <div>
+          <button onClick={() => setVista("dashboard")}>← Torna</button>
+          <p>Dettaglio ticket {ticketSelezionato} — in arrivo nel Blocco 4</p>
+        </div>
+      )}
+
+      {vista === "admin" && utente && utente.ruolo === "admin" && (
+        <div>
+          <button onClick={() => setVista("dashboard")}>← Torna</button>
+          <AdminPanel utente={utente} />
         </div>
       )}
     </div>

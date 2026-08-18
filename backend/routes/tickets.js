@@ -28,7 +28,7 @@ router.get("/", autentica, (req, res) => {
     campi = "-prioritaInterna";      // e senza la priorità interna
   }
 
-  Ticket.find(filtro).select(campi)
+  Ticket.find(filtro).select(campi).populate("assegnatario", "nome")
     .then((tickets) => res.json(tickets))
     .catch((err) => res.status(500).json({ error: "Errore nel recupero dei ticket" }));
 });
