@@ -14,7 +14,7 @@ const TRANSIZIONI = {
   "in lavorazione": [{ a: "risolto", chiPuo: "assegnatario" }],
   risolto: [
     { a: "chiuso", chiPuo: "autoreOperatore" },
-    { a: "in lavorazione", chiPuo: "operatore" },
+    { a: "in lavorazione", chiPuo: "autoreOperatore" },
   ],
   chiuso: [],
 };
