@@ -12,7 +12,6 @@ function App() {
   const [caricamento, setCaricamento] = useState(true);
   const [ticketSelezionato, setTicketSelezionato] = useState(null);
 
-  // all'avvio: se c'è un token, provo a ripristinare la sessione con /me
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) {
@@ -26,7 +25,7 @@ function App() {
         setCaricamento(false);
       })
       .catch(() => {
-        localStorage.removeItem("token"); // token scaduto o non valido
+        localStorage.removeItem("token");
         setCaricamento(false);
       });
   }, []);
@@ -35,64 +34,76 @@ function App() {
     setUtente(u);
     setVista("dashboard");
   }
-
   function handleLogout() {
     localStorage.removeItem("token");
     setUtente(null);
     setVista("landing");
   }
-
   function handleApriTicket(id) {
     setTicketSelezionato(id);
     setVista("dettaglio");
   }
 
   if (caricamento) {
-    return <p>Caricamento...</p>;
+    return <p className="contenitore">Caricamento...</p>;
+  }
+
+  if (vista === "landing") {
+    return (
+      <div className="landing">
+        <h1>TicketFlow</h1>
+        <p>Gestione dei ticket di assistenza</p>
+        <button onClick={() => setVista("auth")}>Accedi / Registrati</button>
+      </div>
+    );
+  }
+
+  if (vista === "auth") {
+    return <Auth onLogin={handleLogin} />;
   }
 
   return (
     <div>
-      {vista === "landing" && (
-        <div>
-          <h1>TicketFlow</h1>
-          <button onClick={() => setVista("auth")}>Accedi / Registrati</button>
-        </div>
-      )}
-      {vista === "auth" && <Auth onLogin={handleLogin} />}
-      {vista === "dashboard" && utente && (
-        <div>
-          <p>Benvenuto {utente.nome} — ruolo: {utente.ruolo}</p>
-          <button onClick={handleLogout}>Esci</button>
-
-          {utente.ruolo === "admin" && (
-            <button onClick={() => setVista("admin")}>Pannello Admin</button>
+      <div className="barra">
+        <span className="marchio">TicketFlow</span>
+        <div className="utente-info">
+          <span>{utente.nome} · {utente.ruolo}</span>
+          {utente.ruolo === "admin" && vista !== "admin" && (
+            <button className="bottone-secondario" onClick={() => setVista("admin")}>
+              Pannello Admin
+            </button>
           )}
-
-          {utente.ruolo === "cliente" && (
-            <DashboardCliente onApriTicket={handleApriTicket} />
-          )}
-
-          {(utente.ruolo === "operatore" || utente.ruolo === "admin") && (
-            <BoardOperatore onApriTicket={handleApriTicket} utente={utente} />
-          )}
+          <button className="bottone-secondario" onClick={handleLogout}>Esci</button>
         </div>
-      )}
+      </div>
 
-            {vista === "dettaglio" && utente && (
-        <DettaglioTicket
-          ticketId={ticketSelezionato}
-          utente={utente}
-          onIndietro={() => setVista("dashboard")}
-        />
-      )}
+      <div className="contenitore">
+        {vista === "dashboard" && (
+          <div>
+            {utente.ruolo === "cliente" && (
+              <DashboardCliente onApriTicket={handleApriTicket} />
+            )}
+            {(utente.ruolo === "operatore" || utente.ruolo === "admin") && (
+              <BoardOperatore onApriTicket={handleApriTicket} utente={utente} />
+            )}
+          </div>
+        )}
 
-      {vista === "admin" && utente && utente.ruolo === "admin" && (
-        <div>
-          <button onClick={() => setVista("dashboard")}>← Torna</button>
-          <AdminPanel utente={utente} />
-        </div>
-      )}
+        {vista === "dettaglio" && (
+          <DettaglioTicket
+            ticketId={ticketSelezionato}
+            utente={utente}
+            onIndietro={() => setVista("dashboard")}
+          />
+        )}
+
+        {vista === "admin" && utente.ruolo === "admin" && (
+          <div>
+            <button className="bottone-secondario" onClick={() => setVista("dashboard")}>← Torna</button>
+            <AdminPanel utente={utente} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

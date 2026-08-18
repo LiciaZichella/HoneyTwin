@@ -48,44 +48,56 @@ function BoardOperatore({ onApriTicket, utente }) {
   const ritardo = tickets.filter((t) => inRitardo(t)).length;
   const urgenti = tickets.filter((t) => t.prioritaCliente === "urgente").length;
 
+    // helper: da "in carico" a "in-carico" per comporre i nomi di classe
+  function classeStato(stato) {
+    return stato.replace(/ /g, "-");
+  }
+
   return (
     <div>
       <h2>Board operatore</h2>
 
-      <div>
-        Aperti: {aperti} · In carico: {inCarico} · In lavorazione: {inLavorazione} ·
-        Risolti: {risolti} · In ritardo: {ritardo} · Urgenti: {urgenti}
+      <div className="contatori">
+        <div className="contatore"><strong>{aperti}</strong>Aperti</div>
+        <div className="contatore"><strong>{inCarico}</strong>In carico</div>
+        <div className="contatore"><strong>{inLavorazione}</strong>In lavorazione</div>
+        <div className="contatore"><strong>{risolti}</strong>Risolti</div>
+        <div className="contatore"><strong>{ritardo}</strong>In ritardo</div>
+        <div className="contatore"><strong>{urgenti}</strong>Urgenti</div>
       </div>
 
-      <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
+      <div className="board">
         {COLONNE.map((stato) => (
-          <div key={stato} style={{ flex: 1 }}>
-            <h3>{stato}</h3>
+          <div className="colonna" key={stato}>
+            <div className={"colonna-titolo col-" + classeStato(stato)}>
+              {stato} · {tickets.filter((t) => t.stato === stato).length}
+            </div>
 
             {tickets
               .filter((t) => t.stato === stato)
               .map((t) => (
-                <div key={t._id} style={{ border: "1px solid #ccc", padding: "8px", marginBottom: "8px" }}>
-                  <div>{t.descrizione}</div>
-                  <div>{t.area} / {t.prodotto}</div>
-                  <div>priorità cliente: {t.prioritaCliente}</div>
-                  <div>priorità interna: {t.prioritaInterna || "—"}</div>
-                  <div>assegnatario: {t.assegnatario ? t.assegnatario.nome : "non assegnato"}</div>
-                  <div>
-                    scadenza: {new Date(t.scadenza).toLocaleString()} {inRitardo(t) ? "⚠ in ritardo" : ""}
+                <div className={"scheda bordo-" + classeStato(stato)} key={t._id}>
+                  <p className="scheda-titolo">{t.descrizione}</p>
+
+                  <span className={"pillola p-" + t.prioritaCliente}>{t.prioritaCliente}</span>
+                  {inRitardo(t) && <span className="pillola p-ritardo">in ritardo</span>}
+
+                  <p className="scheda-meta">
+                    {t.area} / {t.prodotto} — {t.assegnatario ? t.assegnatario.nome : "non assegnato"}
+                  </p>
+
+                  <div className="riga-azioni">
+                    {t.stato === "aperto" && (
+                      <button onClick={() => cambiaStato(t._id, "in carico")}>Prendi in carico</button>
+                    )}
+                    {t.stato === "in carico" && sonoAssegnatario(t) && (
+                      <button onClick={() => cambiaStato(t._id, "in lavorazione")}>Avvia</button>
+                    )}
+                    {t.stato === "in lavorazione" && sonoAssegnatario(t) && (
+                      <button onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
+                    )}
+                    <button className="bottone-secondario" onClick={() => onApriTicket(t._id)}>Dettaglio</button>
                   </div>
-
-                  {t.stato === "aperto" && (
-                    <button onClick={() => cambiaStato(t._id, "in carico")}>Prendi in carico</button>
-                  )}
-                  {t.stato === "in carico" && sonoAssegnatario(t) && (
-                    <button onClick={() => cambiaStato(t._id, "in lavorazione")}>Avvia lavorazione</button>
-                  )}
-                  {t.stato === "in lavorazione" && sonoAssegnatario(t) && (
-                    <button onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
-                  )}
-
-                  <button onClick={() => onApriTicket(t._id)}>Dettaglio</button>
                 </div>
               ))}
           </div>

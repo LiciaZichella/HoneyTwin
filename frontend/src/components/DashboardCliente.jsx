@@ -82,63 +82,82 @@ function DashboardCliente({ onApriTicket }) {
       t.stato !== "chiuso"
   ).length;
 
-  return (
-    <div>
-      <h2>I miei ticket</h2>
+    return (
+    <div className="dashboard-cliente">
+      <div className="colonna-form">
+        <div className="card">
+          <h2>Nuovo ticket</h2>
 
-      <div>
-        Aperti: {aperti} · In lavorazione: {inLavorazione} · Risolti: {risolti} · In ritardo: {inRitardo}
+          <div className="campo">
+            <label>Area</label>
+            <select value={area} onChange={(e) => setArea(e.target.value)}>
+              <option value="">— scegli area —</option>
+              {AREE.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </div>
+
+          <div className="campo">
+            <label>Prodotto</label>
+            <input value={prodotto} onChange={(e) => setProdotto(e.target.value)} />
+          </div>
+
+          <div className="campo">
+            <label>Descrizione</label>
+            <input value={descrizione} onChange={(e) => setDescrizione(e.target.value)} />
+          </div>
+
+          <div className="sezione-titolo">Dettagli</div>
+          {dettagli.map((valore, i) => (
+            <div className="riga-dinamica" key={i}>
+              <input value={valore} onChange={(e) => modificaRiga(dettagli, setDettagli, i, e.target.value)} />
+              <button className="bottone-secondario" onClick={() => rimuoviRiga(dettagli, setDettagli, i)}>×</button>
+            </div>
+          ))}
+          <button className="bottone-secondario" onClick={() => aggiungiRiga(dettagli, setDettagli)}>+ Aggiungi dettaglio</button>
+
+          <div className="sezione-titolo">Criteri di accettazione</div>
+          {criteriAccettazione.map((valore, i) => (
+            <div className="riga-dinamica" key={i}>
+              <input value={valore} onChange={(e) => modificaRiga(criteriAccettazione, setCriteriAccettazione, i, e.target.value)} />
+              <button className="bottone-secondario" onClick={() => rimuoviRiga(criteriAccettazione, setCriteriAccettazione, i)}>×</button>
+            </div>
+          ))}
+          <button className="bottone-secondario" onClick={() => aggiungiRiga(criteriAccettazione, setCriteriAccettazione)}>+ Aggiungi criterio</button>
+
+          <div className="campo" style={{ marginTop: "16px" }}>
+            <label>Priorità</label>
+            <select value={prioritaCliente} onChange={(e) => setPrioritaCliente(e.target.value)}>
+              <option value="">— scegli priorità —</option>
+              {PRIORITA.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+
+          <button onClick={inviaTicket} disabled={!formValido}>Crea ticket</button>
+        </div>
       </div>
 
-      <h3>Nuovo ticket</h3>
-
-      <select value={area} onChange={(e) => setArea(e.target.value)}>
-        <option value="">— scegli area —</option>
-        {AREE.map((a) => (
-          <option key={a} value={a}>{a}</option>
-        ))}
-      </select>
-
-      <input placeholder="Prodotto" value={prodotto} onChange={(e) => setProdotto(e.target.value)} />
-      <input placeholder="Descrizione" value={descrizione} onChange={(e) => setDescrizione(e.target.value)} />
-
-      <h4>Dettagli</h4>
-      {dettagli.map((valore, i) => (
-        <div key={i}>
-          <input value={valore} onChange={(e) => modificaRiga(dettagli, setDettagli, i, e.target.value)} />
-          <button onClick={() => rimuoviRiga(dettagli, setDettagli, i)}>Rimuovi</button>
+      <div className="colonna-lista">
+        <div className="contatori">
+          <div className="contatore"><strong>{aperti}</strong>Aperti</div>
+          <div className="contatore"><strong>{inLavorazione}</strong>In lavorazione</div>
+          <div className="contatore"><strong>{risolti}</strong>Risolti</div>
+          <div className="contatore"><strong>{inRitardo}</strong>In ritardo</div>
         </div>
-      ))}
-      <button onClick={() => aggiungiRiga(dettagli, setDettagli)}>Aggiungi dettaglio</button>
 
-      <h4>Criteri di accettazione</h4>
-      {criteriAccettazione.map((valore, i) => (
-        <div key={i}>
-          <input
-            value={valore}
-            onChange={(e) => modificaRiga(criteriAccettazione, setCriteriAccettazione, i, e.target.value)}
-          />
-          <button onClick={() => rimuoviRiga(criteriAccettazione, setCriteriAccettazione, i)}>Rimuovi</button>
-        </div>
-      ))}
-      <button onClick={() => aggiungiRiga(criteriAccettazione, setCriteriAccettazione)}>Aggiungi criterio</button>
-
-      <select value={prioritaCliente} onChange={(e) => setPrioritaCliente(e.target.value)}>
-        <option value="">— scegli priorità —</option>
-        {PRIORITA.map((p) => (
-          <option key={p} value={p}>{p}</option>
-        ))}
-      </select>
-
-      <button onClick={inviaTicket} disabled={!formValido}>Crea ticket</button>
-
-      <h3>Elenco</h3>
-      {tickets.map((t) => (
-        <div key={t._id}>
-          {t.descrizione} — {t.area} / {t.prodotto} — priorità: {t.prioritaCliente} — stato: {t.stato}{" "}
-          <button onClick={() => onApriTicket(t._id)}>Dettaglio</button>
-        </div>
-      ))}
+        <h2>I miei ticket</h2>
+        {tickets.length === 0 ? (
+          <p className="stato-riga">Nessun ticket ancora.</p>
+        ) : (
+          tickets.map((t) => (
+            <div className="scheda scheda-lista" key={t._id} onClick={() => onApriTicket(t._id)}>
+              <p className="scheda-titolo">{t.descrizione}</p>
+              <span className={"pillola p-" + t.prioritaCliente}>{t.prioritaCliente}</span>
+              <span className="pillola">{t.stato}</span>
+              <p className="scheda-meta">{t.area} / {t.prodotto}</p>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

@@ -42,44 +42,46 @@ function Auth({ onLogin }) {
       .catch((err) => setErrore(err.message));
   }
 
-  return (
-    <div>
-      <h2>{modo === "login" ? "Accedi" : "Registrati"}</h2>
+    return (
+    <div className="auth-schermo">
+      <div className="auth-card card">
+        <h2>{modo === "login" ? "Accedi" : "Registrati"}</h2>
 
-      {modo === "registrazione" && (
-        <input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
-      )}
+        {modo === "registrazione" && (
+          <input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+        )}
 
-      <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-
-      {modo === "registrazione" && (
+        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input
-          placeholder="Azienda (opzionale)"
-          value={azienda}
-          onChange={(e) => setAzienda(e.target.value)}
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
         />
-      )}
 
-      {modo === "login" ? (
-        <button onClick={inviaLogin}>Accedi</button>
-      ) : (
-        <button onClick={inviaRegistrazione}>Registrati</button>
-      )}
+        {modo === "registrazione" && (
+          <input
+            placeholder="Azienda (opzionale)"
+            value={azienda}
+            onChange={(e) => setAzienda(e.target.value)}
+          />
+        )}
 
-      {errore && <p style={{ color: "red" }}>{errore}</p>}
+        {modo === "login" ? (
+          <button onClick={inviaLogin}>Accedi</button>
+        ) : (
+          <button onClick={inviaRegistrazione}>Registrati</button>
+        )}
 
-      <p>
-        {modo === "login" ? "Non hai un account?" : "Hai già un account?"}{" "}
-        <button onClick={() => setModo(modo === "login" ? "registrazione" : "login")}>
-          {modo === "login" ? "Vai a registrazione" : "Vai a login"}
-        </button>
-      </p>
+        {errore && <p className="errore">{errore}</p>}
+
+        <p className="auth-toggle">
+          {modo === "login" ? "Non hai un account?" : "Hai già un account?"}
+          <button onClick={() => setModo(modo === "login" ? "registrazione" : "login")}>
+            {modo === "login" ? "Registrati" : "Accedi"}
+          </button>
+        </p>
+      </div>
     </div>
   );
 }
