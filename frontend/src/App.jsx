@@ -4,6 +4,7 @@ import Auth from "./components/Auth";
 import DashboardCliente from "./components/DashboardCliente";
 import BoardOperatore from "./components/BoardOperatore";
 import AdminPanel from "./components/AdminPanel";
+import DettaglioTicket from "./components/DettaglioTicket";
 
 function App() {
   const [utente, setUtente] = useState(null);
@@ -78,11 +79,12 @@ function App() {
         </div>
       )}
 
-      {vista === "dettaglio" && (
-        <div>
-          <button onClick={() => setVista("dashboard")}>← Torna</button>
-          <p>Dettaglio ticket {ticketSelezionato} — in arrivo nel Blocco 4</p>
-        </div>
+            {vista === "dettaglio" && utente && (
+        <DettaglioTicket
+          ticketId={ticketSelezionato}
+          utente={utente}
+          onIndietro={() => setVista("dashboard")}
+        />
       )}
 
       {vista === "admin" && utente && utente.ruolo === "admin" && (
