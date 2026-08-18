@@ -1,3 +1,4 @@
+import socket from "../socket";
 import { useState, useEffect } from "react";
 import { apiFetch } from "../api";
 
@@ -26,6 +27,18 @@ function DashboardCliente({ onApriTicket }) {
     caricaTickets();
   }, []);
 
+  useEffect(() => {
+    function suAggiornamento() {
+      caricaTickets();
+    }
+
+    socket.on("ticket:aggiornato", suAggiornamento);
+
+    return () => {
+      socket.off("ticket:aggiornato", suAggiornamento);
+    };
+  }, []);
+  
   // --- handler elenchi dinamici (identici a Fase A) ---
   function aggiungiRiga(lista, setLista) {
     setLista([...lista, ""]);

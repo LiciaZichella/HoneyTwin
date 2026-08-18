@@ -1,3 +1,4 @@
+import socket from "../socket";
 import { useState, useEffect } from "react";
 import { apiFetch } from "../api";
 
@@ -14,6 +15,24 @@ function BoardOperatore({ onApriTicket, utente }) {
 
   useEffect(() => {
     caricaTickets();
+  }, []);
+
+  useEffect(() => {
+    function suTicketCreato() {
+      caricaTickets();
+    }
+    function suTicketAggiornato() {
+      caricaTickets();
+    }
+
+    socket.on("ticket:creato", suTicketCreato);
+    socket.on("ticket:aggiornato", suTicketAggiornato);
+
+    // pulizia: quando il componente sparisce, tolgo i listener
+    return () => {
+      socket.off("ticket:creato", suTicketCreato);
+      socket.off("ticket:aggiornato", suTicketAggiornato);
+    };
   }, []);
 
   function cambiaStato(id, nuovoStato) {
