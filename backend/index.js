@@ -3,8 +3,27 @@ const express = require('express');
 const mongoose = require('mongoose');
 const ticketRoutes = require("./routes/tickets");
 
+const http = require("http");
+const { Server } = require("socket.io");
+
 const app = express();
 const port = 3000;
+
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: { origin: "http://localhost:5173" },
+});
+
+io.on("connection", (socket) => {
+  console.log("Client connesso:", socket.id);
+  socket.on("disconnect", () => {
+    console.log("Client disconnesso:", socket.id);
+  });
+});
+
+// rendo io disponibile alle rotte
+app.set("io", io);
 
 mongoose.connect(process.env.MONGO_URI);
 
@@ -39,6 +58,6 @@ app.use("/api/users", usersRoutes);
 
 app.use("/api/tickets", ticketRoutes);
 
-app.listen(port, () => {
+server.listen(port, () => {
   console.log(`Server in ascolto sulla porta ${port}`);
 });

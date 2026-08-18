@@ -50,7 +50,10 @@ router.post("/", autentica, (req, res) => {
   });
 
   nuovoTicket.save()
-    .then((ticketSalvato) => res.status(201).json(ticketSalvato))
+    .then((ticketSalvato) => {
+      req.app.get("io").emit("ticket:creato", ticketSalvato);
+      res.status(201).json(ticketSalvato);
+    })
     .catch((err) => res.status(400).json({ error: err.message }));
 });
 
@@ -128,7 +131,10 @@ router.patch("/:id/stato", autentica, (req, res) => {
         ticket.chiusoIl = new Date();
       }
 
-      return ticket.save().then((aggiornato) => res.json(aggiornato));
+      return ticket.save().then((aggiornato) => {
+        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        res.json(aggiornato);
+      });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
@@ -152,7 +158,10 @@ router.patch("/:id/assegna", autentica, authorize(2), (req, res) => {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
       ticket.assegnatario = req.body.assegnatario;
-      return ticket.save().then((aggiornato) => res.json(aggiornato));
+      return ticket.save().then((aggiornato) => {
+        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        res.json(aggiornato);
+      });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
