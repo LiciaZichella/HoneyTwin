@@ -24,7 +24,11 @@ function BoardOperatore({ onApriTicket, utente }) {
     function suTicketAggiornato() {
       caricaTickets();
     }
-
+    function suTicketEliminato() {
+      caricaTickets();
+    }
+    
+    socket.on("ticket:eliminato", suTicketEliminato);
     socket.on("ticket:creato", suTicketCreato);
     socket.on("ticket:aggiornato", suTicketAggiornato);
 
@@ -32,6 +36,7 @@ function BoardOperatore({ onApriTicket, utente }) {
     return () => {
       socket.off("ticket:creato", suTicketCreato);
       socket.off("ticket:aggiornato", suTicketAggiornato);
+      socket.off("ticket:eliminato", suTicketEliminato);
     };
   }, []);
 

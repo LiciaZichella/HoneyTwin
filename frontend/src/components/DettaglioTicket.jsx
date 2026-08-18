@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../api";
+import socket from "../socket";
 
 const PRIORITA = ["bassa", "media", "alta", "urgente"];
 
@@ -43,6 +44,25 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
         .catch((err) => console.error(err));
     }
   }, [isOperatorePiu]);
+
+    useEffect(() => {
+    function suCommentoNuovo(dato) {
+      if (dato.ticketId === ticketId) {
+        caricaCommenti();
+      }
+    }
+    function suTicketAggiornato() {
+      caricaTicket();
+    }
+
+    socket.on("commento:nuovo", suCommentoNuovo);
+    socket.on("ticket:aggiornato", suTicketAggiornato);
+
+    return () => {
+      socket.off("commento:nuovo", suCommentoNuovo);
+      socket.off("ticket:aggiornato", suTicketAggiornato);
+    };
+  }, [ticketId]);
 
   function cambiaStato(nuovoStato) {
     setErrore("");

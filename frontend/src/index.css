@@ -705,3 +705,44 @@ textarea {
 .tabella tr:hover td {
   background: var(--bg);
 }
+
+/* --- notifiche --- */
+.notifiche {
+  position: fixed;
+  top: 76px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+.notifica {
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-left: 3px solid var(--primario);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(58, 55, 51, 0.12);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  animation: entra 0.25s ease-out;
+}
+.notifica button {
+  background: none;
+  color: var(--testo-tenue);
+  padding: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+.notifica button:hover {
+  background: none;
+  color: var(--testo);
+}
+@keyframes entra {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}

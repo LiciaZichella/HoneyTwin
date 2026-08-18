@@ -5,12 +5,14 @@ import DashboardCliente from "./components/DashboardCliente";
 import BoardOperatore from "./components/BoardOperatore";
 import AdminPanel from "./components/AdminPanel";
 import DettaglioTicket from "./components/DettaglioTicket";
+import socket from "./socket";
 
 function App() {
   const [utente, setUtente] = useState(null);
   const [vista, setVista] = useState("landing");
   const [caricamento, setCaricamento] = useState(true);
   const [ticketSelezionato, setTicketSelezionato] = useState(null);
+  const [notifiche, setNotifiche] = useState([]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -29,6 +31,31 @@ function App() {
         setCaricamento(false);
       });
   }, []);
+
+    useEffect(() => {
+    function suNotifica(dato) {
+      if (!utente) return;
+
+      // mostro solo le notifiche che mi riguardano
+      const perMioRuolo =
+        dato.perRuolo === "operatore" &&
+        (utente.ruolo === "operatore" || utente.ruolo === "admin");
+      const perMe = dato.perUtente === utente._id;
+      if (!perMioRuolo && !perMe) return;
+
+      const id = Date.now();
+      setNotifiche((precedenti) => [...precedenti, { id: id, testo: dato.testo }]);
+
+      setTimeout(() => {
+        setNotifiche((precedenti) => precedenti.filter((n) => n.id !== id));
+      }, 5000);
+    }
+
+    socket.on("notifica", suNotifica);
+    return () => {
+      socket.off("notifica", suNotifica);
+    };
+  }, [utente]);
 
   function handleLogin(u) {
     setUtente(u);
@@ -159,6 +186,15 @@ function App() {
           )}
           <button className="bottone-secondario" onClick={handleLogout}>Esci</button>
         </div>
+      </div>
+
+            <div className="notifiche">
+        {notifiche.map((n) => (
+          <div className="notifica" key={n.id}>
+            {n.testo}
+            <button onClick={() => setNotifiche(notifiche.filter((x) => x.id !== n.id))}>×</button>
+          </div>
+        ))}
       </div>
 
       <div className="contenitore">

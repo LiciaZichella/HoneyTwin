@@ -49,9 +49,14 @@ router.post("/", autentica, (req, res) => {
     autore: req.utente.id,
   });
 
-  nuovoTicket.save()
+    nuovoTicket.save()
     .then((ticketSalvato) => {
-      req.app.get("io").emit("ticket:creato", ticketSalvato);
+      const io = req.app.get("io");
+      io.emit("ticket:creato", ticketSalvato);
+      io.emit("notifica", {
+        perRuolo: "operatore",
+        testo: `Nuovo ticket ${ticketSalvato.prioritaCliente}: ${ticketSalvato.descrizione}`,
+      });
       res.status(201).json(ticketSalvato);
     })
     .catch((err) => res.status(400).json({ error: err.message }));
@@ -76,6 +81,7 @@ router.delete("/:id", autentica, authorize(3), (req, res) => {
       if (risultato.deletedCount === 0) {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
+      req.app.get("io").emit("ticket:eliminato", { _id: req.params.id });
       res.json({ message: "Ticket eliminato" });
     })
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
@@ -132,7 +138,12 @@ router.patch("/:id/stato", autentica, (req, res) => {
       }
 
       return ticket.save().then((aggiornato) => {
-        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        const io = req.app.get("io");
+        io.emit("ticket:aggiornato", aggiornato);
+        io.emit("notifica", {
+          perUtente: aggiornato.autore.toString(),
+          testo: `Il tuo ticket "${aggiornato.descrizione}" è ora ${aggiornato.stato}`,
+        });
         res.json(aggiornato);
       });
     })
@@ -279,7 +290,13 @@ router.post("/:id/commenti", autentica, (req, res) => {
         interno: interno,
       });
 
-      return nuovoCommento.save().then((salvato) => res.status(201).json(salvato));
+            return nuovoCommento.save().then((salvato) => {
+        req.app.get("io").emit("commento:nuovo", {
+          ticketId: req.params.id,
+          interno: salvato.interno,
+        });
+        res.status(201).json(salvato);
+      });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
