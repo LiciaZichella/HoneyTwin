@@ -1,5 +1,5 @@
 :root {
-  /* palette dusty pastel */
+  /* neutri e brand */
   --bg: #f5f2ee;
   --superficie: #fffdfa;
   --testo: #3a3733;
@@ -7,9 +7,10 @@
   --bordo: #e6ded4;
   --primario: #6e8b96;
   --primario-scuro: #566f78;
+  --primario-tenue: #e9f0f1;
   --accento: #c98b7d;
 
-  /* colori di stato */
+  /* colori di stato (pieni, per bordi e accenti) */
   --stato-aperto: #8ca9bd;
   --stato-carico: #d6b26a;
   --stato-lavorazione: #a796b8;
@@ -17,11 +18,20 @@
   --stato-chiuso: #a9a29a;
   --pericolo: #c57b6e;
 
+  /* varianti chiare (per le pillole: sfondo tenue + testo scuro) */
+  --aperto-bg: #dce7ee;      --aperto-testo: #33566b;
+  --carico-bg: #f0e4cc;      --carico-testo: #7a5a1e;
+  --lavorazione-bg: #e7dfee; --lavorazione-testo: #574568;
+  --risolto-bg: #deebdc;     --risolto-testo: #3e5c3b;
+  --chiuso-bg: #e8e5e1;      --chiuso-testo: #5a554e;
+  --pericolo-bg: #efd8d2;    --pericolo-testo: #7a3a2e;
+
   /* misure riusabili */
   --raggio: 10px;
   --spazio: 16px;
 }
 
+/* --- 2. BASE --- */
 * {
   box-sizing: border-box;
 }
@@ -49,11 +59,9 @@ button {
   padding: 8px 14px;
   margin: 2px;
 }
-
 button:hover {
   background: var(--primario-scuro);
 }
-
 button:disabled {
   background: var(--bordo);
   color: var(--testo-tenue);
@@ -76,7 +84,7 @@ textarea {
   resize: vertical;
 }
 
-/* --- layout generale --- */
+/* --- 3. LAYOUT GENERALE --- */
 .barra {
   display: flex;
   align-items: center;
@@ -104,13 +112,14 @@ textarea {
   padding: 28px;
 }
 
-/* --- componenti riusabili --- */
+/* --- 4. COMPONENTI RIUSABILI --- */
 .card {
   background: var(--superficie);
   border: 1px solid var(--bordo);
   border-radius: 14px;
   padding: 18px;
 }
+
 .bottone-secondario {
   background: transparent;
   color: var(--primario);
@@ -120,29 +129,334 @@ textarea {
   background: var(--bg);
   color: var(--primario-scuro);
 }
+.bottone-pericolo {
+  background: var(--pericolo);
+  color: #fff;
+}
+.bottone-pericolo:hover {
+  background: #a85f52;
+}
 
-/* --- landing --- */
+/* pillole: priorità (p-), stato (s-), ruolo (r-) */
+.pillola {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  margin-right: 4px;
+}
+.p-bassa    { background: var(--aperto-bg);    color: var(--aperto-testo); }
+.p-media    { background: var(--risolto-bg);   color: var(--risolto-testo); }
+.p-alta     { background: var(--carico-bg);    color: var(--carico-testo); }
+.p-urgente  { background: var(--pericolo-bg);  color: var(--pericolo-testo); }
+.p-ritardo  { background: var(--pericolo-bg);  color: var(--pericolo-testo); }
+
+.s-aperto         { background: var(--aperto-bg);      color: var(--aperto-testo); }
+.s-in-carico      { background: var(--carico-bg);      color: var(--carico-testo); }
+.s-in-lavorazione { background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
+.s-risolto        { background: var(--risolto-bg);     color: var(--risolto-testo); }
+.s-chiuso         { background: var(--chiuso-bg);      color: var(--chiuso-testo); }
+
+.r-cliente   { background: var(--aperto-bg);      color: var(--aperto-testo); }
+.r-operatore { background: var(--risolto-bg);     color: var(--risolto-testo); }
+.r-admin     { background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
+
+.contatori {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.contatore {
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--testo-tenue);
+}
+.contatore strong {
+  display: block;
+  font-size: 20px;
+  color: var(--testo);
+}
+
+.riga-azioni {
+  margin-top: 10px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sezione-titolo {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+.stato-riga {
+  font-size: 12px;
+  color: var(--testo-tenue);
+  margin-top: 6px;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.campo label {
+  font-size: 13px;
+  color: var(--testo-tenue);
+}
+.riga-dinamica {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.riga-dinamica input {
+  flex: 1;
+}
+.errore {
+  color: var(--pericolo);
+  font-size: 14px;
+  margin: 4px 0 0;
+}
+
+/* --- 5. LANDING (vetrina) --- */
 .landing {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
-}
-.landing h1 {
-  font-size: 44px;
-  color: var(--primario);
-  letter-spacing: -1px;
-  margin: 0;
-}
-.landing p {
-  color: var(--testo-tenue);
-  margin: 0 0 8px;
 }
 
-/* --- schermata di accesso --- */
+/* hero a due colonne */
+.hero {
+  background: linear-gradient(160deg, #edf3f4 0%, #e7eff0 100%);
+  padding: 64px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+.hero-testo {
+  flex: 1 1 340px;
+  max-width: 440px;
+}
+.eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primario);
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  padding: 4px 12px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+.hero-testo h1 {
+  font-size: 46px;
+  line-height: 1.1;
+  color: var(--testo);
+  letter-spacing: -1.5px;
+  margin: 0 0 14px;
+}
+.hero-testo h1 span {
+  color: var(--primario);
+}
+.hero-testo .tagline {
+  font-size: 18px;
+  color: var(--testo);
+  margin: 0 0 10px;
+}
+.hero-testo .sotto {
+  font-size: 14px;
+  color: var(--testo-tenue);
+  margin: 0 0 24px;
+}
+.hero-azioni {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hero-azioni button {
+  font-size: 15px;
+  padding: 12px 26px;
+  box-shadow: 0 6px 18px rgba(110, 139, 150, 0.35);
+}
+
+/* mini-board animata nell'hero */
+.hero-peek {
+  flex: 1 1 300px;
+  max-width: 360px;
+  display: flex;
+  gap: 12px;
+}
+.peek-colonna {
+  flex: 1;
+}
+.peek-colonna.sfalsata {
+  padding-top: 22px;
+}
+.peek-header {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 7px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.peek-header.aperto {
+  background: var(--aperto-bg);
+  color: var(--aperto-testo);
+}
+.peek-header.lavorazione {
+  background: var(--lavorazione-bg);
+  color: var(--lavorazione-testo);
+}
+.peek-card {
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: 11px;
+  padding: 11px;
+  margin-bottom: 10px;
+  box-shadow: 0 6px 18px rgba(58, 55, 51, 0.07);
+  animation: fluttua 4s ease-in-out infinite;
+}
+.peek-card.bordo-aperto {
+  border-left: 3px solid var(--stato-aperto);
+}
+.peek-card.bordo-lavorazione {
+  border-left: 3px solid var(--stato-lavorazione);
+}
+.peek-card.ritardo-b { animation-delay: 1.2s; }
+.peek-card.ritardo-c { animation-delay: 2.1s; }
+.peek-card p {
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.peek-card .pillola {
+  font-size: 10px;
+  padding: 2px 8px;
+}
+.peek-meta {
+  font-size: 10px !important;
+  color: var(--testo-tenue);
+  margin: 7px 0 0 !important;
+  font-weight: 400 !important;
+}
+.pulsante-ritardo {
+  animation: pulsa 1.8s ease-in-out infinite;
+}
+
+@keyframes fluttua {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes pulsa {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+
+/* tre passaggi */
+.passi {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 56px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  justify-content: center;
+}
+.passo {
+  flex: 1 1 220px;
+  max-width: 260px;
+  text-align: center;
+}
+.passo-numero {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 auto 14px;
+}
+.passo-1 { background: var(--stato-aperto); }
+.passo-2 { background: var(--stato-carico); }
+.passo-3 { background: var(--stato-lavorazione); }
+.passo h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.passo p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--testo-tenue);
+  line-height: 1.55;
+}
+
+/* ciclo di vita */
+.ciclo {
+  background: var(--superficie);
+  border-top: 1px solid var(--bordo);
+  padding: 56px 24px;
+}
+.ciclo h2 {
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: -0.5px;
+  margin: 0 0 8px;
+}
+.ciclo .sotto {
+  text-align: center;
+  font-size: 14px;
+  color: var(--testo-tenue);
+  margin: 0 0 36px;
+}
+.catena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tappa {
+  text-align: center;
+  min-width: 110px;
+}
+.tappa .pillola {
+  font-size: 12px;
+  padding: 9px 14px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.tappa p {
+  font-size: 11px;
+  color: var(--testo-tenue);
+  margin: 8px 0 0;
+}
+.freccia {
+  color: #c8c1b8;
+  font-size: 16px;
+  padding-bottom: 20px;
+}
+
+.piede {
+  background: var(--bg);
+  border-top: 1px solid var(--bordo);
+  text-align: center;
+  padding: 28px 24px;
+  font-size: 13px;
+  color: var(--testo-tenue);
+}
+
+/* --- 6. SCHERMATA DI ACCESSO --- */
 .auth-schermo {
   min-height: 100vh;
   display: flex;
@@ -175,44 +489,30 @@ textarea {
   padding: 0;
   margin: 0 0 0 4px;
 }
-.errore {
-  color: var(--pericolo);
-  font-size: 14px;
-  margin: 4px 0 0;
-}
 
-/* --- varianti chiare per le pillole (sfondo tenue + testo scuro) --- */
-:root {
-  --aperto-bg: #dce7ee;      --aperto-testo: #33566b;
-  --carico-bg: #f0e4cc;      --carico-testo: #7a5a1e;
-  --lavorazione-bg: #e7dfee; --lavorazione-testo: #574568;
-  --risolto-bg: #deebdc;     --risolto-testo: #3e5c3b;
-  --chiuso-bg: #e8e5e1;      --chiuso-testo: #5a554e;
-  --pericolo-bg: #efd8d2;    --pericolo-testo: #7a3a2e;
-}
-
-/* --- contatori in alto --- */
-.contatori {
+/* --- 7. DASHBOARD CLIENTE --- */
+.dashboard-cliente {
   display: flex;
+  gap: 20px;
+  align-items: flex-start;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 20px;
 }
-.contatore {
-  background: var(--superficie);
-  border: 1px solid var(--bordo);
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 13px;
-  color: var(--testo-tenue);
+.colonna-form {
+  flex: 1;
+  min-width: 300px;
 }
-.contatore strong {
-  display: block;
-  font-size: 20px;
-  color: var(--testo);
+.colonna-lista {
+  flex: 1.3;
+  min-width: 320px;
+}
+.scheda-lista {
+  cursor: pointer;
+}
+.scheda-lista:hover {
+  border-color: var(--primario);
 }
 
-/* --- board --- */
+/* --- 8. BOARD OPERATORE --- */
 .board {
   display: flex;
   gap: 12px;
@@ -232,13 +532,13 @@ textarea {
   margin-bottom: 12px;
   text-transform: capitalize;
 }
-.col-aperto        { background: var(--aperto-bg);      color: var(--aperto-testo); }
-.col-in-carico     { background: var(--carico-bg);      color: var(--carico-testo); }
-.col-in-lavorazione{ background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
-.col-risolto       { background: var(--risolto-bg);     color: var(--risolto-testo); }
-.col-chiuso        { background: var(--chiuso-bg);      color: var(--chiuso-testo); }
+.col-aperto         { background: var(--aperto-bg);      color: var(--aperto-testo); }
+.col-in-carico      { background: var(--carico-bg);      color: var(--carico-testo); }
+.col-in-lavorazione { background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
+.col-risolto        { background: var(--risolto-bg);     color: var(--risolto-testo); }
+.col-chiuso         { background: var(--chiuso-bg);      color: var(--chiuso-testo); }
 
-/* --- scheda ticket --- */
+/* scheda ticket */
 .scheda {
   background: var(--superficie);
   border: 1px solid var(--bordo);
@@ -257,88 +557,13 @@ textarea {
   color: var(--testo-tenue);
   margin: 8px 0 0;
 }
-.scheda .bordo-aperto        { border-left-color: var(--stato-aperto); }
+.scheda.bordo-aperto         { border-left-color: var(--stato-aperto); }
+.scheda.bordo-in-carico      { border-left-color: var(--stato-carico); }
+.scheda.bordo-in-lavorazione { border-left-color: var(--stato-lavorazione); }
+.scheda.bordo-risolto        { border-left-color: var(--stato-risolto); }
+.scheda.bordo-chiuso         { border-left-color: var(--stato-chiuso); }
 
-/* filo colorato a sinistra per stato */
-.scheda.bordo-aperto        { border-left-color: var(--stato-aperto); }
-.scheda.bordo-in-carico     { border-left-color: var(--stato-carico); }
-.scheda.bordo-in-lavorazione{ border-left-color: var(--stato-lavorazione); }
-.scheda.bordo-risolto       { border-left-color: var(--stato-risolto); }
-.scheda.bordo-chiuso        { border-left-color: var(--stato-chiuso); }
-
-/* --- pillole --- */
-.pillola {
-  display: inline-block;
-  font-size: 11px;
-  padding: 2px 9px;
-  border-radius: 12px;
-  margin-right: 4px;
-}
-.p-bassa    { background: var(--aperto-bg);    color: var(--aperto-testo); }
-.p-media    { background: var(--risolto-bg);   color: var(--risolto-testo); }
-.p-alta     { background: var(--carico-bg);    color: var(--carico-testo); }
-.p-urgente  { background: var(--pericolo-bg);  color: var(--pericolo-testo); }
-.p-ritardo  { background: var(--pericolo-bg);  color: var(--pericolo-testo); }
-
-.riga-azioni {
-  margin-top: 10px;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-/* --- dashboard cliente --- */
-.dashboard-cliente {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-.colonna-form {
-  flex: 1;
-  min-width: 300px;
-}
-.colonna-lista {
-  flex: 1.3;
-  min-width: 320px;
-}
-.campo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-.campo label {
-  font-size: 13px;
-  color: var(--testo-tenue);
-}
-.riga-dinamica {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.riga-dinamica input {
-  flex: 1;
-}
-.sezione-titolo {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 16px 0 8px;
-}
-/* scheda della lista cliente, cliccabile */
-.scheda-lista {
-  cursor: pointer;
-}
-.scheda-lista:hover {
-  border-color: var(--primario);
-}
-.stato-riga {
-  font-size: 12px;
-  color: var(--testo-tenue);
-  margin-top: 6px;
-}
-
-/* --- dettaglio --- */
+/* --- 9. DETTAGLIO TICKET --- */
 .dettaglio {
   display: flex;
   flex-direction: column;
@@ -373,7 +598,7 @@ textarea {
   align-self: flex-start;
 }
 
-/* --- conversazione --- */
+/* conversazione */
 .commento {
   border: 1px solid var(--bordo);
   border-radius: 10px;
@@ -395,7 +620,6 @@ textarea {
 .etichetta-interna {
   font-size: 11px;
   color: var(--carico-testo);
-  font-style: normal;
   margin-left: 6px;
 }
 .nuovo-commento {
@@ -415,10 +639,11 @@ textarea {
   width: auto;
   margin: 0;
 }
-/* --- pannello admin --- */
-.admin-sezione { margin-bottom: 28px; }
 
-/* card statistiche */
+/* --- 10. PANNELLO ADMIN --- */
+.admin-sezione {
+  margin-bottom: 28px;
+}
 .metriche {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -452,19 +677,7 @@ textarea {
   margin-top: 4px;
 }
 
-/* pillole di stato (per la distribuzione) */
-.s-aperto        { background: var(--aperto-bg);      color: var(--aperto-testo); }
-.s-in-carico     { background: var(--carico-bg);      color: var(--carico-testo); }
-.s-in-lavorazione{ background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
-.s-risolto       { background: var(--risolto-bg);     color: var(--risolto-testo); }
-.s-chiuso        { background: var(--chiuso-bg);      color: var(--chiuso-testo); }
-
-/* pillole di ruolo */
-.r-cliente   { background: var(--aperto-bg);      color: var(--aperto-testo); }
-.r-operatore { background: var(--risolto-bg);     color: var(--risolto-testo); }
-.r-admin     { background: var(--lavorazione-bg); color: var(--lavorazione-testo); }
-
-/* tabella */
+/* tabella utenti */
 .tabella {
   width: 100%;
   border-collapse: collapse;
@@ -486,8 +699,9 @@ textarea {
   border-bottom: 1px solid var(--bordo);
   font-size: 14px;
 }
-.tabella tr:last-child td { border-bottom: none; }
-.tabella tr:hover td { background: var(--bg); }
-
-.bottone-pericolo { background: var(--pericolo); color: #fff; }
-.bottone-pericolo:hover { background: #a85f52; }
+.tabella tr:last-child td {
+  border-bottom: none;
+}
+.tabella tr:hover td {
+  background: var(--bg);
+}
