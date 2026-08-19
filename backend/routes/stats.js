@@ -26,8 +26,11 @@ router.get("/", autentica, authorize(2), (req, res) => {
 
         if (t.chiusoIl) {
           const ore = (t.chiusoIl.getTime() - t.createdAt.getTime()) / (1000 * 60 * 60);
-          sommaOre = sommaOre + ore;
-          risolti = risolti + 1;
+          // ignoro valori incoerenti (chiusura precedente alla creazione)
+          if (ore >= 0) {
+            sommaOre = sommaOre + ore;
+            risolti = risolti + 1;
+          }
         }
       });
 
