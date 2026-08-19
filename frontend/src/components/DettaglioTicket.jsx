@@ -204,7 +204,16 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
           {isOperatorePiu && ticket.stato === "in carico" && puoLavorare && (
             <>
               <button onClick={() => cambiaStato("in lavorazione")}>Avvia lavorazione</button>
-              <button className="bottone-secondario" onClick={() => cambiaStato("aperto")}>Rilascia</button>
+              <button
+                className="bottone-secondario"
+                onClick={() => {
+                  if (window.confirm("Vuoi rilasciare il ticket? Tornerà disponibile per altri operatori.")) {
+                    cambiaStato("aperto");
+                  }
+                }}
+              >
+                Rilascia
+              </button>
             </>
           )}
           {isOperatorePiu && ticket.stato === "in lavorazione" && puoLavorare && (

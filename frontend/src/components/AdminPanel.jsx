@@ -7,23 +7,24 @@ function AdminPanel({ utente }) {
   const [utenti, setUtenti] = useState([]);
   const [stats, setStats] = useState(null);
   const [tickets, setTickets] = useState([]);
+  const [errore, setErrore] = useState("");
 
   function caricaUtenti() {
     apiFetch("/api/users")
       .then((dati) => setUtenti(dati))
-      .catch((err) => console.error(err));
+      .catch((err) => setErrore(err.message));
   }
 
   function caricaTickets() {
     apiFetch("/api/tickets")
       .then((dati) => setTickets(dati))
-      .catch((err) => console.error(err));
+      .catch((err) => setErrore(err.message));
   }
 
   function caricaStats() {
     apiFetch("/api/stats")
       .then((dati) => setStats(dati))
-      .catch((err) => console.error(err));
+      .catch((err) => setErrore(err.message));
   }
 
   useEffect(() => {
@@ -38,7 +39,7 @@ function AdminPanel({ utente }) {
       body: { ruolo: nuovoRuolo },
     })
       .then(() => caricaUtenti())
-      .catch((err) => console.error(err));
+      .catch((err) => setErrore(err.message));
   }
 
   function eliminaUtente(id) {
@@ -48,7 +49,7 @@ function AdminPanel({ utente }) {
     }
     apiFetch(`/api/users/${id}`, { method: "DELETE" })
       .then(() => caricaUtenti())
-      .catch((err) => console.error(err));
+      .catch((err) => setErrore(err.message));
   }
 
   function eliminaTicket(id) {
@@ -61,7 +62,7 @@ function AdminPanel({ utente }) {
         caricaTickets();
         caricaStats();
       })
-      .catch((err) => console.error(err));
+      .catch((err) => setErrore(err.message));
   }
 
   function classeStato(stato) {
@@ -71,6 +72,7 @@ function AdminPanel({ utente }) {
   return (
     <div>
       <h2>Pannello Admin</h2>
+      {errore && <p className="errore">{errore}</p>}
 
       <div className="admin-sezione">
         <div className="sezione-titolo">Statistiche</div>

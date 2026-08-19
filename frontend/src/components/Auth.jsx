@@ -8,9 +8,15 @@ function Auth({ onLogin }) {
   const [password, setPassword] = useState("");
   const [azienda, setAzienda] = useState("");
   const [errore, setErrore] = useState("");
+  const [inCorso, setInCorso] = useState(false);
 
   function inviaLogin() {
     setErrore("");
+    if (!email.includes("@")) {
+      setErrore("Inserisci un indirizzo email valido");
+      return;
+    }
+    setInCorso(true);
     apiFetch("/api/auth/login", {
       method: "POST",
       body: { email: email, password: password },
@@ -19,17 +25,32 @@ function Auth({ onLogin }) {
         localStorage.setItem("token", dati.token);
         onLogin(dati.utente);
       })
-      .catch((err) => setErrore(err.message));
+      .catch((err) => {
+        setErrore(err.message);
+        setInCorso(false);
+      });
   }
 
   function inviaRegistrazione() {
     setErrore("");
+    if (nome.trim() === "") {
+      setErrore("Il nome è obbligatorio");
+      return;
+    }
+    if (!email.includes("@")) {
+      setErrore("Inserisci un indirizzo email valido");
+      return;
+    }
+    if (password.length < 6) {
+      setErrore("La password deve avere almeno 6 caratteri");
+      return;
+    }
+    setInCorso(true);
     apiFetch("/api/auth/register", {
       method: "POST",
       body: { nome: nome, email: email, password: password, azienda: azienda },
     })
       .then(() => {
-        // dopo la registrazione faccio subito il login
         return apiFetch("/api/auth/login", {
           method: "POST",
           body: { email: email, password: password },
@@ -39,7 +60,20 @@ function Auth({ onLogin }) {
         localStorage.setItem("token", dati.token);
         onLogin(dati.utente);
       })
-      .catch((err) => setErrore(err.message));
+      .catch((err) => {
+        setErrore(err.message);
+        setInCorso(false);
+      });
+  }
+
+  function suInvio(e) {
+    if (e.key === "Enter") {
+      if (modo === "login") {
+        inviaLogin();
+      } else {
+        inviaRegistrazione();
+      }
+    }
   }
 
     return (
@@ -51,13 +85,23 @@ function Auth({ onLogin }) {
           <input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
         )}
 
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={suInvio}
+        />
         <input
           type="password"
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={suInvio}
         />
+        {modo === "registrazione" && password.length > 0 && password.length < 6 && (
+          <p className="suggerimento">Almeno 6 caratteri ({password.length}/6)</p>
+        )}
 
         {modo === "registrazione" && (
           <input
@@ -68,9 +112,13 @@ function Auth({ onLogin }) {
         )}
 
         {modo === "login" ? (
-          <button onClick={inviaLogin}>Accedi</button>
+          <button onClick={inviaLogin} disabled={inCorso}>
+            {inCorso ? "Accesso in corso..." : "Accedi"}
+          </button>
         ) : (
-          <button onClick={inviaRegistrazione}>Registrati</button>
+          <button onClick={inviaRegistrazione} disabled={inCorso}>
+            {inCorso ? "Registrazione in corso..." : "Registrati"}
+          </button>
         )}
 
         {errore && <p className="errore">{errore}</p>}

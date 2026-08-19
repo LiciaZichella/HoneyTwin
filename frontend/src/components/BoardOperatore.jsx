@@ -6,11 +6,20 @@ const COLONNE = ["aperto", "in carico", "in lavorazione", "risolto", "chiuso"];
 
 function BoardOperatore({ onApriTicket, utente }) {
   const [tickets, setTickets] = useState([]);
+  const [caricamento, setCaricamento] = useState(true);
+  const [azioneInCorso, setAzioneInCorso] = useState(false);
+  const [errore, setErrore] = useState("");
 
   function caricaTickets() {
     apiFetch("/api/tickets")
-      .then((dati) => setTickets(dati))
-      .catch((err) => console.error(err));
+      .then((dati) => {
+        setTickets(dati);
+        setCaricamento(false);
+      })
+      .catch((err) => {
+        setErrore(err.message);
+        setCaricamento(false);
+      });
   }
 
   useEffect(() => {
@@ -41,18 +50,29 @@ function BoardOperatore({ onApriTicket, utente }) {
   }, []);
 
   function cambiaStato(id, nuovoStato) {
+    if (azioneInCorso) return;
+    setAzioneInCorso(true);
+    setErrore("");
     apiFetch(`/api/tickets/${id}/stato`, {
       method: "PATCH",
       body: { stato: nuovoStato },
     })
-      .then(() => caricaTickets())
-      .catch((err) => console.error(err));
-  }
+      .then(() => {
+        caricaTickets();
+        setAzioneInCorso(false);
+      })
+      .catch((err) => {
+        setErrore(err.message);
+        setAzioneInCorso(false);
+      });
+    }
 
     function approvaRiapertura(id) {
+      if (azioneInCorso) return; setAzioneInCorso(true);
     apiFetch(`/api/tickets/${id}/approva-riapertura`, { method: "PATCH" })
-      .then(() => caricaTickets())
-      .catch((err) => console.error(err));
+      .then(() => {caricaTickets(); 
+      setAzioneInCorso(false); })
+      .catch((err) => { console.error(err); setAzioneInCorso(false); });
   }
 
   const adesso = Date.now();
@@ -89,6 +109,8 @@ function BoardOperatore({ onApriTicket, utente }) {
   return (
     <div>
       <h2>Board operatore</h2>
+      {errore && <p className="errore">{errore}</p>}
+      {caricamento && <p className="stato-riga">Caricamento ticket...</p>}
 
       <div className="contatori">
         <div className="contatore"><strong>{aperti}</strong>Aperti</div>
@@ -141,16 +163,16 @@ function BoardOperatore({ onApriTicket, utente }) {
 
                   <div className="riga-azioni">
                     {t.stato === "aperto" && (
-                      <button onClick={() => cambiaStato(t._id, "in carico")}>Prendi in carico</button>
+                      <button disabled={azioneInCorso} onClick={() => cambiaStato(t._id, "in carico")}>Prendi in carico</button>
                     )}
                     {t.stato === "in carico" && sonoAssegnatario(t) && (
-                      <button onClick={() => cambiaStato(t._id, "in lavorazione")}>Avvia</button>
+                      <button disabled={azioneInCorso}onClick={() => cambiaStato(t._id, "in lavorazione")}>Avvia</button>
                     )}
                     {t.stato === "in lavorazione" && sonoAssegnatario(t) && (
-                      <button onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
+                      <button disabled={azioneInCorso}onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
                     )}
                     {t.richiestaRiapertura && (
-                      <button onClick={() => approvaRiapertura(t._id)}>Approva riapertura</button>
+                      <button disabled={azioneInCorso} onClick={() => approvaRiapertura(t._id)}>Approva riapertura</button>
                     )}
                     <button className="bottone-secondario" onClick={() => onApriTicket(t._id)}>Dettaglio</button>
                   </div>

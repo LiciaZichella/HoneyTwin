@@ -13,14 +13,23 @@ function DashboardCliente({ onApriTicket }) {
   const [prioritaCliente, setPrioritaCliente] = useState("");
   const [dettagli, setDettagli] = useState([]);
   const [criteriAccettazione, setCriteriAccettazione] = useState([""]);
+  const [caricamento, setCaricamento] = useState(true);
+  const [errore, setErrore] = useState("");
+  const [invioInCorso, setInvioInCorso] = useState(false);
 
   // lista dei propri ticket
   const [tickets, setTickets] = useState([]);
 
   function caricaTickets() {
     apiFetch("/api/tickets")
-      .then((dati) => setTickets(dati))
-      .catch((err) => console.error(err));
+      .then((dati) => {
+        setTickets(dati);
+        setCaricamento(false);
+      })
+      .catch((err) => {
+        setErrore(err.message);
+        setCaricamento(false);
+      });
   }
 
   useEffect(() => {
@@ -51,7 +60,7 @@ function DashboardCliente({ onApriTicket }) {
     setLista(lista.filter((v, i) => i !== indice));
   }
 
-  // --- invio ---
+  // invio 
   function inviaTicket() {
     const nuovoTicket = {
       area: area,
@@ -62,6 +71,7 @@ function DashboardCliente({ onApriTicket }) {
       criteriAccettazione: criteriAccettazione.filter((c) => c.trim() !== ""),
     };
 
+    setInvioInCorso(true);
     apiFetch("/api/tickets", { method: "POST", body: nuovoTicket })
       .then(() => {
         setArea("");
@@ -71,8 +81,12 @@ function DashboardCliente({ onApriTicket }) {
         setDettagli([]);
         setCriteriAccettazione([""]);
         caricaTickets();
+        setInvioInCorso(false);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        setErrore(err.message);
+        setInvioInCorso(false);
+      });
   }
 
   const formValido =
@@ -145,7 +159,9 @@ function DashboardCliente({ onApriTicket }) {
             </select>
           </div>
 
-          <button onClick={inviaTicket} disabled={!formValido}>Crea ticket</button>
+                    <button onClick={inviaTicket} disabled={!formValido || invioInCorso}>
+            {invioInCorso ? "Creazione..." : "Crea ticket"}
+          </button>
         </div>
       </div>
 
@@ -158,6 +174,8 @@ function DashboardCliente({ onApriTicket }) {
         </div>
 
         <h2>I miei ticket</h2>
+        {errore && <p className="errore">{errore}</p>}
+        {caricamento && <p className="stato-riga">Caricamento...</p>}
         {tickets.length === 0 ? (
           <p className="stato-riga">Nessun ticket ancora.</p>
         ) : (

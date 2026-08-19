@@ -819,6 +819,12 @@ textarea {
   font-style: italic;
 }
 
+.suggerimento {
+  font-size: 12px;
+  color: var(--carico-testo);
+  margin: 0;
+}
+
 /*RESPONSIVE */
 
 /* --- TABLET (fino a 900px) --- */
