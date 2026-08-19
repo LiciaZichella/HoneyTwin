@@ -239,17 +239,6 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
           </div>
         )}
 
-        {isAutore && ticket.stato === "chiuso" && (
-          <div className="nuovo-commento">
-            <textarea
-              placeholder="Motivo della riapertura (quale criterio non è soddisfatto)"
-              value={motivoRiapertura}
-              onChange={(e) => setMotivoRiapertura(e.target.value)}
-            />
-            <button onClick={riapri} disabled={motivoRiapertura.trim() === ""}>Riapri</button>
-          </div>
-        )}
-
         {isOperatorePiu && (ticket.stato === "in carico" || ticket.stato === "in lavorazione") && (
           <div className="riga-dinamica" style={{ marginTop: "12px" }}>
             <select value={operatoreScelto} onChange={(e) => setOperatoreScelto(e.target.value)}>
