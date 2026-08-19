@@ -16,6 +16,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
   const [operatoreScelto, setOperatoreScelto] = useState("");
   const [prioritaInternaScelta, setPrioritaInternaScelta] = useState("");
   const [motivoRiapertura, setMotivoRiapertura] = useState("");
+  const [motivoRifiuto, setMotivoRifiuto] = useState("");
 
   const isOperatorePiu = utente.ruolo === "operatore" || utente.ruolo === "admin";
   const isAdmin = utente.ruolo === "admin";
@@ -64,10 +65,16 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
     };
   }, [ticketId]);
 
-  function cambiaStato(nuovoStato) {
+    function cambiaStato(nuovoStato, motivo) {
     setErrore("");
-    apiFetch(`/api/tickets/${ticketId}/stato`, { method: "PATCH", body: { stato: nuovoStato } })
-      .then(() => caricaTicket())
+    apiFetch(`/api/tickets/${ticketId}/stato`, {
+      method: "PATCH",
+      body: { stato: nuovoStato, motivo: motivo },
+    })
+      .then(() => {
+        setMotivoRifiuto("");
+        caricaTicket();
+      })
       .catch((err) => setErrore(err.message));
   }
 
@@ -123,8 +130,10 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
     return <p>Caricamento ticket...</p>;
   }
 
-  const isAutore = ticket.autore && ticket.autore._id === utente._id;
-  const isAssegnatario = ticket.assegnatario && ticket.assegnatario._id === utente._id;
+    const isAutore =
+    ticket.autore && String(ticket.autore._id) === String(utente._id);
+  const isAssegnatario =
+    ticket.assegnatario && String(ticket.assegnatario._id) === String(utente._id);
   const puoLavorare = isAssegnatario || isAdmin;
 
     return (
@@ -133,20 +142,33 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
 
       <div className="card dettaglio-intestazione">
         <h2>{ticket.descrizione}</h2>
-        <span className={"pillola p-" + ticket.prioritaCliente}>{ticket.prioritaCliente}</span>
+                <span className={"pillola p-" + ticket.prioritaCliente}>{ticket.prioritaCliente}</span>
+        {isOperatorePiu && ticket.prioritaInterna && (
+          <span className={"pillola pillola-interna p-" + ticket.prioritaInterna}>
+            interna: {ticket.prioritaInterna}
+          </span>
+        )}
         <span className="pillola">{ticket.stato}</span>
         {ticket.richiestaRiapertura && <span className="pillola p-urgente">riapertura in attesa</span>}
+        {ticket.riaperture > 0 && (
+          <span className="pillola p-alta">riaperto {ticket.riaperture}×</span>
+        )}
 
         <div className="griglia-info">
           <div className="info-voce"><span>Area</span>{ticket.area}</div>
           <div className="info-voce"><span>Prodotto</span>{ticket.prodotto}</div>
           <div className="info-voce"><span>Autore</span>{ticket.autore ? ticket.autore.nome : "—"}</div>
           <div className="info-voce"><span>Assegnatario</span>{ticket.assegnatario ? ticket.assegnatario.nome : "non assegnato"}</div>
-          {isOperatorePiu && <div className="info-voce"><span>Priorità interna</span>{ticket.prioritaInterna || "—"}</div>}
           <div className="info-voce"><span>Aperto il</span>{new Date(ticket.createdAt).toLocaleString()}</div>
           <div className="info-voce"><span>Scadenza SLA</span>{new Date(ticket.scadenza).toLocaleString()}</div>
           {ticket.riaperture > 0 && <div className="info-voce"><span>Riaperture</span>{ticket.riaperture}</div>}
         </div>
+        {ticket.motivoRiapertura && (
+          <div className="riquadro-motivo">
+            <strong>Motivo dell'ultima riapertura</strong>
+            <p>{ticket.motivoRiapertura}</p>
+          </div>
+        )}
       </div>
 
       <div className="card">
@@ -167,10 +189,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
 
         <div className="riga-azioni">
           {isAutore && ticket.stato === "risolto" && (
-            <>
-              <button onClick={() => cambiaStato("chiuso")}>Chiudi (confermo)</button>
-              <button className="bottone-secondario" onClick={() => cambiaStato("in lavorazione")}>Non va, riapri lavorazione</button>
-            </>
+            <button onClick={() => cambiaStato("chiuso")}>Chiudi (confermo)</button>
           )}
 
           {isOperatorePiu && ticket.stato === "aperto" && (
@@ -192,6 +211,22 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
             <button className="bottone-secondario" onClick={eliminaTicket}>Elimina ticket</button>
           )}
         </div>
+                {isAutore && ticket.stato === "risolto" && (
+          <div className="nuovo-commento">
+            <textarea
+              placeholder="Se non va bene: quale criterio di accettazione non è soddisfatto?"
+              value={motivoRifiuto}
+              onChange={(e) => setMotivoRifiuto(e.target.value)}
+            />
+            <button
+              className="bottone-secondario"
+              onClick={() => cambiaStato("in lavorazione", motivoRifiuto)}
+              disabled={motivoRifiuto.trim() === ""}
+            >
+              Non va, riapri lavorazione
+            </button>
+          </div>
+        )}
 
         {isAutore && ticket.stato === "chiuso" && (
           <div className="nuovo-commento">

@@ -107,7 +107,7 @@ textarea {
   color: var(--testo-tenue);
 }
 .contenitore {
-  max-width: 1100px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 28px;
 }
@@ -149,6 +149,12 @@ textarea {
 .p-media    { background: var(--risolto-bg);   color: var(--risolto-testo); }
 .p-alta     { background: var(--carico-bg);    color: var(--carico-testo); }
 .p-urgente  { background: var(--pericolo-bg);  color: var(--pericolo-testo); }
+/* priorità interna: stessa scala colore ma contornata, non piena */
+.pillola-interna {
+  background: transparent;
+  border: 1px solid currentColor;
+  font-weight: 600;
+}
 .p-ritardo  { background: var(--pericolo-bg);  color: var(--pericolo-testo); }
 
 .s-aperto         { background: var(--aperto-bg);      color: var(--aperto-testo); }
@@ -522,7 +528,7 @@ textarea {
 }
 .colonna {
   flex: 1;
-  min-width: 220px;
+  min-width: 160px;
 }
 .colonna-titolo {
   font-size: 13px;
@@ -548,9 +554,10 @@ textarea {
   margin-bottom: 10px;
 }
 .scheda-titolo {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   margin: 0 0 8px;
+  line-height: 1.35;
 }
 .scheda-meta {
   font-size: 12px;
@@ -745,4 +752,183 @@ textarea {
 @keyframes entra {
   from { opacity: 0; transform: translateX(20px); }
   to   { opacity: 1; transform: translateX(0); }
+}
+/* riapertura in attesa */
+.motivo-scheda {
+  font-size: 12px;
+  background: var(--pericolo-bg);
+  color: var(--pericolo-testo);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+.avviso-attesa {
+  font-size: 12px;
+  color: var(--pericolo-testo);
+  background: var(--pericolo-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+/* scheda con richiesta pendente: si distingue */
+.scheda.attesa-riapertura {
+  border-left-color: var(--pericolo) !important;
+  background: #fffaf8;
+}
+.riquadro-motivo {
+  background: var(--carico-bg);
+  border-left: 3px solid var(--stato-carico);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 14px;
+}
+.riquadro-motivo strong {
+  display: block;
+  font-size: 12px;
+  color: var(--carico-testo);
+  margin-bottom: 4px;
+}
+.riquadro-motivo p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/*RESPONSIVE */
+
+/* --- TABLET (fino a 900px) --- */
+@media (max-width: 900px) {
+  .contenitore {
+    padding: 20px 16px;
+  }
+
+  /* board: colonne più strette, si scorre se serve */
+  .colonna {
+    min-width: 200px;
+  }
+
+  /* dashboard cliente: form e lista una sotto l'altra */
+  .colonna-form,
+  .colonna-lista {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* landing più compatta */
+  .hero {
+    padding: 48px 24px;
+    gap: 32px;
+  }
+  .hero-testo h1 {
+    font-size: 36px;
+  }
+  .passi {
+    padding: 40px 20px;
+    gap: 28px;
+  }
+}
+
+/* TELEFONO (fino a 600px) */
+@media (max-width: 600px) {
+  /* barra superiore: due righe invece di una */
+  .barra {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .utente-info {
+    width: 100%;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+
+  .contenitore {
+    padding: 16px 12px;
+  }
+
+  /* board: colonne impilate in verticale */
+  .board {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+  .colonna {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* contatori più piccoli, due per riga */
+  .contatore {
+    flex: 1 1 calc(50% - 5px);
+    padding: 8px 10px;
+  }
+  .contatore strong {
+    font-size: 17px;
+  }
+
+  /* landing: niente anteprima board, titolo più piccolo */
+  .hero {
+    padding: 40px 20px;
+  }
+  .hero-testo h1 {
+    font-size: 30px;
+  }
+  .hero-testo .tagline {
+    font-size: 16px;
+  }
+  .hero-peek {
+    display: none;
+  }
+  .passi {
+    padding: 32px 20px;
+    gap: 24px;
+  }
+  .passo {
+    max-width: 100%;
+  }
+  .ciclo {
+    padding: 36px 20px;
+  }
+  .ciclo h2 {
+    font-size: 20px;
+  }
+  /* ciclo di vita: incolonnato, frecce verso il basso */
+  .catena {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .freccia {
+    padding-bottom: 0;
+    transform: rotate(90deg);
+  }
+
+  /* tabelle admin: scorrimento orizzontale */
+  .admin-sezione {
+    overflow-x: auto;
+  }
+  .tabella {
+    min-width: 620px;
+  }
+
+  /* notifiche a tutta larghezza */
+  .notifiche {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    top: 110px;
+  }
+
+  /* dettaglio: info una per riga */
+  .griglia-info {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* schermata di accesso */
+  .auth-schermo {
+    padding: 16px;
+    align-items: flex-start;
+    padding-top: 60px;
+  }
 }

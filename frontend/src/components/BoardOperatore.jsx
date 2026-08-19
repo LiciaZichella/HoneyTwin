@@ -49,6 +49,12 @@ function BoardOperatore({ onApriTicket, utente }) {
       .catch((err) => console.error(err));
   }
 
+    function approvaRiapertura(id) {
+    apiFetch(`/api/tickets/${id}/approva-riapertura`, { method: "PATCH" })
+      .then(() => caricaTickets())
+      .catch((err) => console.error(err));
+  }
+
   const adesso = Date.now();
   function inRitardo(t) {
     return (
@@ -60,8 +66,11 @@ function BoardOperatore({ onApriTicket, utente }) {
   }
 
   // solo l'assegnatario (o un admin) può avanzare oltre "in carico"
-  function sonoAssegnatario(t) {
-    return (t.assegnatario && t.assegnatario._id === utente._id) || utente.ruolo === "admin";
+    function sonoAssegnatario(t) {
+    return (
+      (t.assegnatario && String(t.assegnatario._id) === String(utente._id)) ||
+      utente.ruolo === "admin"
+    );
   }
 
   // contatori su tutti i ticket
@@ -100,11 +109,31 @@ function BoardOperatore({ onApriTicket, utente }) {
             {tickets
               .filter((t) => t.stato === stato)
               .map((t) => (
-                <div className={"scheda bordo-" + classeStato(stato)} key={t._id}>
+                <div
+                  className={
+                    "scheda bordo-" + classeStato(stato) +
+                    (t.richiestaRiapertura ? " attesa-riapertura" : "")
+                  }
+                  key={t._id}
+                >
                   <p className="scheda-titolo">{t.descrizione}</p>
 
                   <span className={"pillola p-" + t.prioritaCliente}>{t.prioritaCliente}</span>
+                  {t.prioritaInterna && (
+                    <span className={"pillola pillola-interna p-" + t.prioritaInterna}>
+                      interna: {t.prioritaInterna}
+                    </span>
+                  )}
                   {inRitardo(t) && <span className="pillola p-ritardo">in ritardo</span>}
+                  {t.riaperture > 0 && (
+                    <span className="pillola p-alta">riaperto {t.riaperture}×</span>
+                  )}
+
+                  {t.richiestaRiapertura && t.motivoRiapertura && (
+                    <p className="motivo-scheda">
+                      <strong>Motivo:</strong> {t.motivoRiapertura}
+                    </p>
+                  )}
 
                   <p className="scheda-meta">
                     {t.area} / {t.prodotto} — {t.assegnatario ? t.assegnatario.nome : "non assegnato"}
@@ -119,6 +148,9 @@ function BoardOperatore({ onApriTicket, utente }) {
                     )}
                     {t.stato === "in lavorazione" && sonoAssegnatario(t) && (
                       <button onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
+                    )}
+                    {t.richiestaRiapertura && (
+                      <button onClick={() => approvaRiapertura(t._id)}>Approva riapertura</button>
                     )}
                     <button className="bottone-secondario" onClick={() => onApriTicket(t._id)}>Dettaglio</button>
                   </div>

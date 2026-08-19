@@ -166,7 +166,15 @@ function DashboardCliente({ onApriTicket }) {
               <p className="scheda-titolo">{t.descrizione}</p>
               <span className={"pillola p-" + t.prioritaCliente}>{t.prioritaCliente}</span>
               <span className="pillola">{t.stato}</span>
+              {t.richiestaRiapertura && (
+                <span className="pillola p-urgente">riapertura in attesa</span>
+              )}
               <p className="scheda-meta">{t.area} / {t.prodotto}</p>
+              {t.richiestaRiapertura && (
+                <p className="avviso-attesa">
+                  Richiesta inviata oltre le 72 ore dalla chiusura: un operatore deve approvarla.
+                </p>
+              )}
             </div>
           ))
         )}

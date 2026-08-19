@@ -131,8 +131,22 @@ router.patch("/:id/stato", autentica, (req, res) => {
         return res.status(403).json({ error: "Non hai i permessi per questa transizione" });
       }
 
+            // il cliente che rimanda in lavorazione deve dire perché
+      if (
+        ticket.stato === "risolto" &&
+        nuovoStato === "in lavorazione" &&
+        !req.body.motivo
+      ) {
+        return res.status(400).json({
+          error: "Indica quale criterio di accettazione non è soddisfatto",
+        });
+      }
+
       // 3) applico lo stato e gli effetti collaterali
       ticket.stato = nuovoStato;
+      if (ticket.stato === "in lavorazione" && req.body.motivo) {
+        ticket.motivoRiapertura = req.body.motivo;
+      }
       if (nuovoStato === "in carico") {
         ticket.assegnatario = req.utente.id; // chi prende in carico diventa assegnatario
       }
@@ -163,7 +177,10 @@ router.patch("/:id/priorita-interna", autentica, authorize(2), (req, res) => {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
       ticket.prioritaInterna = req.body.prioritaInterna;
-      return ticket.save().then((aggiornato) => res.json(aggiornato));
+      return ticket.save().then((aggiornato) => {
+        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        res.json(aggiornato);
+      });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
@@ -175,7 +192,7 @@ router.patch("/:id/assegna", autentica, authorize(2), (req, res) => {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
       ticket.assegnatario = req.body.assegnatario;
-      return ticket.save().then((aggiornato) => {
+            return ticket.save().then((aggiornato) => {
         req.app.get("io").emit("ticket:aggiornato", aggiornato);
         res.json(aggiornato);
       });
@@ -218,7 +235,10 @@ router.post("/:id/riapri", autentica, (req, res) => {
         ticket.richiestaRiapertura = true;
       }
 
-      return ticket.save().then((aggiornato) => res.json(aggiornato));
+      return ticket.save().then((aggiornato) => {
+        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        res.json(aggiornato);
+      });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
@@ -238,7 +258,10 @@ router.patch("/:id/approva-riapertura", autentica, authorize(2), (req, res) => {
       ticket.riaperture = ticket.riaperture + 1;
       ticket.richiestaRiapertura = false;
 
-      return ticket.save().then((aggiornato) => res.json(aggiornato));
+      return ticket.save().then((aggiornato) => {
+        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        res.json(aggiornato);
+      });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
@@ -297,10 +320,32 @@ router.post("/:id/commenti", autentica, (req, res) => {
       });
 
       return nuovoCommento.save().then((salvato) => {
-        req.app.get("io").emit("commento:nuovo", {
+        const io = req.app.get("io");
+        io.emit("commento:nuovo", {
           ticketId: req.params.id,
           interno: salvato.interno,
         });
+
+        if (salvato.interno) {
+          // nota interna: avviso solo il team
+          io.emit("notifica", {
+            perRuolo: "operatore",
+            testo: `Nuova nota interna su "${ticket.descrizione}"`,
+          });
+        } else if (isOperatorePiu) {
+          // risposta dell'operatore: avviso l'autore
+          io.emit("notifica", {
+            perUtente: ticket.autore.toString(),
+            testo: `Nuova risposta sul tuo ticket "${ticket.descrizione}"`,
+          });
+        } else {
+          // messaggio del cliente: avviso il team
+          io.emit("notifica", {
+            perRuolo: "operatore",
+            testo: `Nuovo messaggio del cliente su "${ticket.descrizione}"`,
+          });
+        }
+
         res.status(201).json(salvato);
       });
     })

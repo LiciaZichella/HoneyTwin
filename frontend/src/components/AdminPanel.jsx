@@ -6,10 +6,17 @@ const RUOLI = ["cliente", "operatore", "admin"];
 function AdminPanel({ utente }) {
   const [utenti, setUtenti] = useState([]);
   const [stats, setStats] = useState(null);
+  const [tickets, setTickets] = useState([]);
 
   function caricaUtenti() {
     apiFetch("/api/users")
       .then((dati) => setUtenti(dati))
+      .catch((err) => console.error(err));
+  }
+
+  function caricaTickets() {
+    apiFetch("/api/tickets")
+      .then((dati) => setTickets(dati))
       .catch((err) => console.error(err));
   }
 
@@ -22,6 +29,7 @@ function AdminPanel({ utente }) {
   useEffect(() => {
     caricaUtenti();
     caricaStats();
+    caricaTickets();
   }, []);
 
   function cambiaRuolo(id, nuovoRuolo) {
@@ -43,7 +51,20 @@ function AdminPanel({ utente }) {
       .catch((err) => console.error(err));
   }
 
-    function classeStato(stato) {
+  function eliminaTicket(id) {
+    const conferma = window.confirm("Vuoi davvero eliminare questo ticket?");
+    if (!conferma) {
+      return;
+    }
+    apiFetch(`/api/tickets/${id}`, { method: "DELETE" })
+      .then(() => {
+        caricaTickets();
+        caricaStats();
+      })
+      .catch((err) => console.error(err));
+  }
+
+  function classeStato(stato) {
     return stato.replace(/ /g, "-");
   }
 
@@ -125,6 +146,37 @@ function AdminPanel({ utente }) {
                       Elimina
                     </button>
                   </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="admin-sezione">
+        <div className="sezione-titolo">Tutti i ticket</div>
+        <table className="tabella">
+          <thead>
+            <tr>
+              <th>Descrizione</th>
+              <th>Area</th>
+              <th>Priorità</th>
+              <th>Stato</th>
+              <th>Creato</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tickets.map((t) => (
+              <tr key={t._id}>
+                <td>{t.descrizione}</td>
+                <td>{t.area}</td>
+                <td><span className={"pillola p-" + t.prioritaCliente}>{t.prioritaCliente}</span></td>
+                <td><span className={"pillola s-" + classeStato(t.stato)}>{t.stato}</span></td>
+                <td>{new Date(t.createdAt).toLocaleDateString()}</td>
+                <td>
+                  <button className="bottone-pericolo" onClick={() => eliminaTicket(t._id)}>
+                    Elimina
+                  </button>
                 </td>
               </tr>
             ))}
