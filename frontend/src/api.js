@@ -1,4 +1,4 @@
-const API = "http://localhost:3000"; // la porta del backend
+const API = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export function apiFetch(percorso, opzioni = {}) {
   const token = localStorage.getItem("token");
