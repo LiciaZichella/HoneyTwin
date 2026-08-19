@@ -128,6 +128,9 @@ function BoardOperatore({ onApriTicket, utente }) {
               {stato} · {tickets.filter((t) => t.stato === stato).length}
             </div>
 
+            {tickets.filter((t) => t.stato === stato).length === 0 && !caricamento && (
+              <p className="colonna-vuota">Nessun ticket</p>
+            )}
             {tickets
               .filter((t) => t.stato === stato)
               .map((t) => (

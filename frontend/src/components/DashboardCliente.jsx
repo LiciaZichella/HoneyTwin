@@ -16,6 +16,7 @@ function DashboardCliente({ onApriTicket }) {
   const [caricamento, setCaricamento] = useState(true);
   const [errore, setErrore] = useState("");
   const [invioInCorso, setInvioInCorso] = useState(false);
+    const [messaggio, setMessaggio] = useState("");
 
   // lista dei propri ticket
   const [tickets, setTickets] = useState([]);
@@ -82,6 +83,8 @@ function DashboardCliente({ onApriTicket }) {
         setCriteriAccettazione([""]);
         caricaTickets();
         setInvioInCorso(false);
+        setMessaggio("Ticket creato correttamente");
+        setTimeout(() => setMessaggio(""), 4000);
       })
       .catch((err) => {
         setErrore(err.message);
@@ -130,7 +133,11 @@ function DashboardCliente({ onApriTicket }) {
 
           <div className="campo">
             <label>Descrizione</label>
-            <input value={descrizione} onChange={(e) => setDescrizione(e.target.value)} />
+            <textarea
+              placeholder="Descrivi il problema in una o due frasi"
+              value={descrizione}
+              onChange={(e) => setDescrizione(e.target.value)}
+            />
           </div>
 
           <div className="sezione-titolo">Dettagli</div>
@@ -159,9 +166,10 @@ function DashboardCliente({ onApriTicket }) {
             </select>
           </div>
 
-                    <button onClick={inviaTicket} disabled={!formValido || invioInCorso}>
+          <button onClick={inviaTicket} disabled={!formValido || invioInCorso}>
             {invioInCorso ? "Creazione..." : "Crea ticket"}
           </button>
+          {messaggio && <p className="messaggio-ok">{messaggio}</p>}
         </div>
       </div>
 
@@ -177,7 +185,7 @@ function DashboardCliente({ onApriTicket }) {
         {errore && <p className="errore">{errore}</p>}
         {caricamento && <p className="stato-riga">Caricamento...</p>}
         {tickets.length === 0 ? (
-          <p className="stato-riga">Nessun ticket ancora.</p>
+          <p className="stato-riga">Non hai ancora ticket. Compila il form qui a fianco per aprirne uno.</p>
         ) : (
           tickets.map((t) => (
             <div className="scheda scheda-lista" key={t._id} onClick={() => onApriTicket(t._id)}>

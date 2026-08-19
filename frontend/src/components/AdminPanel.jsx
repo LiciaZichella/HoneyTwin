@@ -184,6 +184,7 @@ function AdminPanel({ utente }) {
             ))}
           </tbody>
         </table>
+        {tickets.length === 0 && <p className="stato-riga">Nessun ticket nel sistema.</p>}
       </div>
     </div>
   );
