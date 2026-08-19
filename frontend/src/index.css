@@ -795,6 +795,30 @@ textarea {
   font-size: 14px;
 }
 
+.finestra-aperta {
+  font-size: 12px;
+  color: var(--risolto-testo);
+  background: var(--risolto-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0;
+}
+.finestra-scaduta {
+  font-size: 12px;
+  color: var(--carico-testo);
+  background: var(--carico-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0;
+  line-height: 1.4;
+}
+.finestra-riga {
+  font-size: 12px;
+  color: var(--testo-tenue);
+  margin: 6px 0 0;
+  font-style: italic;
+}
+
 /*RESPONSIVE */
 
 /* --- TABLET (fino a 900px) --- */

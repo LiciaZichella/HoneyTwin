@@ -170,9 +170,11 @@ function DashboardCliente({ onApriTicket }) {
                 <span className="pillola p-urgente">riapertura in attesa</span>
               )}
               <p className="scheda-meta">{t.area} / {t.prodotto}</p>
-              {t.richiestaRiapertura && (
-                <p className="avviso-attesa">
-                  Richiesta inviata oltre le 72 ore dalla chiusura: un operatore deve approvarla.
+              {t.stato === "chiuso" && !t.richiestaRiapertura && t.chiusoIl && (
+                <p className="finestra-riga">
+                  {(Date.now() - new Date(t.chiusoIl).getTime()) / (1000 * 60 * 60) < 72
+                    ? "Riapribile liberamente"
+                    : "Riapertura soggetta ad approvazione"}
                 </p>
               )}
             </div>

@@ -135,6 +135,12 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
   const isAssegnatario =
     ticket.assegnatario && String(ticket.assegnatario._id) === String(utente._id);
   const puoLavorare = isAssegnatario || isAdmin;
+    // quante ore restano per riaprire liberamente (regola delle 72h)
+  let oreRestanti = null;
+  if (ticket.stato === "chiuso" && ticket.chiusoIl) {
+    const trascorse = (Date.now() - new Date(ticket.chiusoIl).getTime()) / (1000 * 60 * 60);
+    oreRestanti = 72 - trascorse;
+  }
 
     return (
     <div className="dettaglio">
@@ -211,19 +217,24 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
             <button className="bottone-secondario" onClick={eliminaTicket}>Elimina ticket</button>
           )}
         </div>
-                {isAutore && ticket.stato === "risolto" && (
+        {isAutore && ticket.stato === "chiuso" && !ticket.richiestaRiapertura && (
           <div className="nuovo-commento">
+            {oreRestanti > 0 ? (
+              <p className="finestra-aperta">
+                Puoi riaprire liberamente per altre {Math.ceil(oreRestanti)} ore.
+              </p>
+            ) : (
+              <p className="finestra-scaduta">
+                Sono passate più di 72 ore dalla chiusura: la riapertura dovrà essere approvata da un operatore.
+              </p>
+            )}
             <textarea
-              placeholder="Se non va bene: quale criterio di accettazione non è soddisfatto?"
-              value={motivoRifiuto}
-              onChange={(e) => setMotivoRifiuto(e.target.value)}
+              placeholder="Motivo della riapertura (quale criterio non è soddisfatto)"
+              value={motivoRiapertura}
+              onChange={(e) => setMotivoRiapertura(e.target.value)}
             />
-            <button
-              className="bottone-secondario"
-              onClick={() => cambiaStato("in lavorazione", motivoRifiuto)}
-              disabled={motivoRifiuto.trim() === ""}
-            >
-              Non va, riapri lavorazione
+            <button onClick={riapri} disabled={motivoRiapertura.trim() === ""}>
+              {oreRestanti > 0 ? "Riapri" : "Richiedi riapertura"}
             </button>
           </div>
         )}
