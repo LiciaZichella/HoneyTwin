@@ -101,7 +101,7 @@ function BoardOperatore({ onApriTicket, utente }) {
   const ritardo = tickets.filter((t) => inRitardo(t)).length;
   const urgenti = tickets.filter((t) => t.prioritaCliente === "urgente").length;
 
-    // helper: da "in carico" a "in-carico" per comporre i nomi di classe
+    // da "in carico" a "in-carico" per comporre i nomi di classe
   function classeStato(stato) {
     return stato.replace(/ /g, "-");
   }

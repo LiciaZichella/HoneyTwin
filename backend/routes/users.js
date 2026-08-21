@@ -11,7 +11,7 @@ router.get("/", autentica, authorize(3), (req, res) => {
     .catch((err) => res.status(500).json({ error: "Errore nel recupero degli utenti" }));
 });
 
-// elenco operatori — per la tendina di riassegnazione (Operatore+)
+// per la tendina di riassegnazione ticket, solo Admin e Operatore
 router.get("/operatori", autentica, authorize(2), (req, res) => {
   User.find({ ruolo: "operatore" }).select("nome email")
     .then((operatori) => res.json(operatori))

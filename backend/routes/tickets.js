@@ -22,7 +22,7 @@ const TRANSIZIONI = {
 
 router.get("/", autentica, (req, res) => {
   const filtro = {};
-  let campi = ""; // stringa vuota = tutti i campi
+  let campi = ""; // tutti i campi
 
   if (req.utente.ruolo === "cliente") {
     filtro.autore = req.utente.id;   // solo i propri ticket
@@ -131,7 +131,7 @@ router.patch("/:id/stato", autentica, (req, res) => {
         return res.status(403).json({ error: "Non hai i permessi per questa transizione" });
       }
 
-            // il cliente che rimanda in lavorazione deve dire perché
+      // il cliente che rimanda in lavorazione deve dire perché
       if (
         ticket.stato === "risolto" &&
         nuovoStato === "in lavorazione" &&

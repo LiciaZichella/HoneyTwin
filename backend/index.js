@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const ticketRoutes = require("./routes/tickets");
+const swaggerUi = require("swagger-ui-express");
+const swaggerDocument = require("./swagger");
 
 const http = require("http");
 const { Server } = require("socket.io");
@@ -46,6 +48,8 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 const authRoutes = require("./routes/auth");
 app.use("/api/auth", authRoutes);

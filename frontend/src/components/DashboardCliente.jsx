@@ -49,7 +49,7 @@ function DashboardCliente({ onApriTicket }) {
     };
   }, []);
   
-  // --- handler elenchi dinamici (identici a Fase A) ---
+  //handler elenchi dinamici
   function aggiungiRiga(lista, setLista) {
     setLista([...lista, ""]);
   }
@@ -99,7 +99,7 @@ function DashboardCliente({ onApriTicket }) {
     prioritaCliente !== "" &&
     criteriAccettazione.filter((c) => c.trim() !== "").length > 0;
 
-  // --- contatori: derivati dai ticket, non salvati nello stato ---
+  // contatori: derivati dai ticket, non salvati nello stato
   const adesso = Date.now();
   const aperti = tickets.filter((t) => t.stato === "aperto").length;
   const inLavorazione = tickets.filter((t) => t.stato === "in lavorazione").length;

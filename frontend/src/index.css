@@ -31,7 +31,7 @@
   --spazio: 16px;
 }
 
-/* --- 2. BASE --- */
+/* BASE */
 * {
   box-sizing: border-box;
 }
@@ -84,7 +84,7 @@ textarea {
   resize: vertical;
 }
 
-/* --- 3. LAYOUT GENERALE --- */
+/* LAYOUT GENERALE */
 .barra {
   display: flex;
   align-items: center;
@@ -112,7 +112,7 @@ textarea {
   padding: 28px;
 }
 
-/* --- 4. COMPONENTI RIUSABILI --- */
+/* COMPONENTI RIUSABILI */
 .card {
   background: var(--superficie);
   border: 1px solid var(--bordo);
@@ -227,7 +227,7 @@ textarea {
   margin: 4px 0 0;
 }
 
-/* --- 5. LANDING (vetrina) --- */
+/* LANDING */
 .landing {
   min-height: 100vh;
   display: flex;
@@ -462,7 +462,7 @@ textarea {
   color: var(--testo-tenue);
 }
 
-/* --- 6. SCHERMATA DI ACCESSO --- */
+/* SCHERMATA DI ACCESSO */
 .auth-schermo {
   min-height: 100vh;
   display: flex;
@@ -496,7 +496,7 @@ textarea {
   margin: 0 0 0 4px;
 }
 
-/* --- 7. DASHBOARD CLIENTE --- */
+/* DASHBOARD CLIENTE */
 .dashboard-cliente {
   display: flex;
   gap: 20px;
@@ -518,7 +518,7 @@ textarea {
   border-color: var(--primario);
 }
 
-/* --- 8. BOARD OPERATORE --- */
+/* BOARD OPERATORE */
 .board {
   display: flex;
   gap: 12px;
@@ -570,7 +570,7 @@ textarea {
 .scheda.bordo-risolto        { border-left-color: var(--stato-risolto); }
 .scheda.bordo-chiuso         { border-left-color: var(--stato-chiuso); }
 
-/* --- 9. DETTAGLIO TICKET --- */
+/* DETTAGLIO TICKET */
 .dettaglio {
   display: flex;
   flex-direction: column;
@@ -647,7 +647,7 @@ textarea {
   margin: 0;
 }
 
-/* --- 10. PANNELLO ADMIN --- */
+/* PANNELLO ADMIN */
 .admin-sezione {
   margin-bottom: 28px;
 }
@@ -713,7 +713,7 @@ textarea {
   background: var(--bg);
 }
 
-/* --- notifiche --- */
+/* notifiche */
 .notifiche {
   position: fixed;
   top: 76px;
@@ -844,7 +844,7 @@ textarea {
 
 /*RESPONSIVE */
 
-/* --- TABLET (fino a 900px) --- */
+/* TABLET (fino a 900px) */
 @media (max-width: 900px) {
   .contenitore {
     padding: 20px 16px;
