@@ -72,7 +72,7 @@ function BoardOperatore({ onApriTicket, utente }) {
     apiFetch(`/api/tickets/${id}/approva-riapertura`, { method: "PATCH" })
       .then(() => {caricaTickets(); 
       setAzioneInCorso(false); })
-      .catch((err) => { console.error(err); setAzioneInCorso(false); });
+      .catch((err) => { setErrore(err.message); setAzioneInCorso(false); });
   }
 
   const adesso = Date.now();
@@ -169,10 +169,10 @@ function BoardOperatore({ onApriTicket, utente }) {
                       <button disabled={azioneInCorso} onClick={() => cambiaStato(t._id, "in carico")}>Prendi in carico</button>
                     )}
                     {t.stato === "in carico" && sonoAssegnatario(t) && (
-                      <button disabled={azioneInCorso}onClick={() => cambiaStato(t._id, "in lavorazione")}>Avvia</button>
+                      <button disabled={azioneInCorso} onClick={() => cambiaStato(t._id, "in lavorazione")}>Avvia</button>
                     )}
                     {t.stato === "in lavorazione" && sonoAssegnatario(t) && (
-                      <button disabled={azioneInCorso}onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
+                      <button disabled={azioneInCorso} onClick={() => cambiaStato(t._id, "risolto")}>Risolvi</button>
                     )}
                     {t.richiestaRiapertura && (
                       <button disabled={azioneInCorso} onClick={() => approvaRiapertura(t._id)}>Approva riapertura</button>

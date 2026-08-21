@@ -226,6 +226,22 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
             <button className="bottone-secondario" onClick={eliminaTicket}>Elimina ticket</button>
           )}
         </div>
+                {isAutore && ticket.stato === "risolto" && (
+          <div className="nuovo-commento">
+            <textarea
+              placeholder="Se non va bene: quale criterio di accettazione non è soddisfatto?"
+              value={motivoRifiuto}
+              onChange={(e) => setMotivoRifiuto(e.target.value)}
+            />
+            <button
+              className="bottone-secondario"
+              onClick={() => cambiaStato("in lavorazione", motivoRifiuto)}
+              disabled={motivoRifiuto.trim() === ""}
+            >
+              Non va, riapri lavorazione
+            </button>
+          </div>
+        )}
         {isAutore && ticket.stato === "chiuso" && !ticket.richiestaRiapertura && (
           <div className="nuovo-commento">
             {oreRestanti > 0 ? (

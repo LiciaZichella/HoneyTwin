@@ -142,7 +142,7 @@ const swaggerDocument = {
         tags: ["Ticket"],
         summary: "Cambia lo stato del ticket",
         description:
-          "La transizione viene validata contro la macchina a stati. Ogni transizione ha i suoi permessi: 400 se la transizione non è prevista, 403 se non hai i permessi.",
+          "La transizione viene validata contro la macchina a stati definita sul server: 400 se la transizione non e' prevista, 403 se chi la richiede non ha i permessi per quella specifica transizione. Effetti collaterali: prendere in carico assegna il ticket a chi lo richiede, tornare ad aperto lo rilascia, chiudere registra la data di chiusura. Per la transizione da 'risolto' a 'in lavorazione' il campo motivo e' obbligatorio.",
         security: [{ bearerAuth: [] }],
         parameters: [
           { name: "id", in: "path", required: true, schema: { type: "string" } },
@@ -169,7 +169,7 @@ const swaggerDocument = {
         },
         responses: {
           200: { description: "Ticket aggiornato" },
-          400: { description: "Transizione non permessa" },
+          400: { description: "Transizione non permessa oppure motivo mancante" },
           403: { description: "Permessi insufficienti per questa transizione" },
           404: { description: "Ticket non trovato" },
         },
@@ -179,12 +179,14 @@ const swaggerDocument = {
       get: {
         tags: ["Ticket"],
         summary: "Dettaglio di un ticket",
-        description: "Autore e assegnatario sono espansi (populate) con i soli campi pubblici.",
+        description:
+          "Accessibile solo all'autore del ticket e a operatori/admin. Autore e assegnatario sono espansi (populate) con i soli campi pubblici: passwordHash non viene mai incluso.",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: {
           200: { description: "Ticket trovato" },
           400: { description: "Id malformato" },
+          403: { description: "Non autorizzato a vedere questo ticket" },
           404: { description: "Ticket non trovato" },
         },
       },
@@ -205,6 +207,8 @@ const swaggerDocument = {
       patch: {
         tags: ["Ticket"],
         summary: "Assegna o riassegna il ticket a un operatore (Operatore+)",
+        description:
+          "Prima di assegnare, il server verifica sul database che l'id fornito corrisponda a un utente esistente con ruolo 'operatore'. Il client non e' fonte di verita' nemmeno per l'assegnazione.",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         requestBody: {
@@ -213,8 +217,12 @@ const swaggerDocument = {
             "application/json": {
               schema: {
                 type: "object",
+                required: ["assegnatario"],
                 properties: {
-                  assegnatario: { type: "string", description: "Id dell'operatore" },
+                  assegnatario: {
+                    type: "string",
+                    description: "Id di un utente con ruolo operatore",
+                  },
                 },
               },
             },
@@ -222,6 +230,7 @@ const swaggerDocument = {
         },
         responses: {
           200: { description: "Ticket aggiornato" },
+          400: { description: "L'assegnatario indicato non e' un operatore valido" },
           403: { description: "Permessi insufficienti" },
           404: { description: "Ticket non trovato" },
         },
