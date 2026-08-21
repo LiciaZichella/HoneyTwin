@@ -73,9 +73,18 @@ router.get("/:id", autentica, (req, res) => {
     .populate("autore", "nome email ruolo azienda")
     .populate("assegnatario", "nome email ruolo")
     .then((ticket) => {
-      if (!ticket) {
+    if (!ticket) {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
+
+      // solo l'autore del ticket o un operatore/admin possono vederne il dettaglio
+      const isOperatorePiu =
+        req.utente.ruolo === "operatore" || req.utente.ruolo === "admin";
+      const isAutore = ticket.autore._id.toString() === req.utente.id;
+      if (!isOperatorePiu && !isAutore) {
+        return res.status(403).json({ error: "Non puoi vedere questo ticket" });
+      }
+
       res.json(ticket);
     })
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
@@ -186,15 +195,23 @@ router.patch("/:id/priorita-interna", autentica, authorize(2), (req, res) => {
 });
 
 router.patch("/:id/assegna", autentica, authorize(2), (req, res) => {
-  Ticket.findById(req.params.id)
-    .then((ticket) => {
-      if (!ticket) {
-        return res.status(404).json({ error: "Ticket non trovato" });
+  const User = require("../models/user");
+
+  User.findById(req.body.assegnatario)
+    .then((operatore) => {
+      if (!operatore || operatore.ruolo !== "operatore") {
+        return res.status(400).json({ error: "L'assegnatario deve essere un operatore valido" });
       }
-      ticket.assegnatario = req.body.assegnatario;
-            return ticket.save().then((aggiornato) => {
-        req.app.get("io").emit("ticket:aggiornato", aggiornato);
-        res.json(aggiornato);
+
+      return Ticket.findById(req.params.id).then((ticket) => {
+        if (!ticket) {
+          return res.status(404).json({ error: "Ticket non trovato" });
+        }
+        ticket.assegnatario = req.body.assegnatario;
+        return ticket.save().then((aggiornato) => {
+          req.app.get("io").emit("ticket:aggiornato", aggiornato);
+          res.json(aggiornato);
+        });
       });
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
