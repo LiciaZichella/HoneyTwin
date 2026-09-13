@@ -42,14 +42,14 @@ function DashboardCliente({ onApriTicket }) {
       caricaTickets();
     }
 
-    socket.on("ticket:aggiornato", suAggiornamento);
+    socket.on("ticket:aggiornato", suAggiornamento); //al cliente messaggio solo se ticket aggiornato
 
     return () => {
       socket.off("ticket:aggiornato", suAggiornamento);
     };
   }, []);
   
-  //handler elenchi dinamici
+  //handler elenchi dinamici per i dettagli e i criteri di accettazione
   function aggiungiRiga(lista, setLista) {
     setLista([...lista, ""]);
   }
@@ -69,7 +69,7 @@ function DashboardCliente({ onApriTicket }) {
       descrizione: descrizione,
       prioritaCliente: prioritaCliente,
       dettagli: dettagli.filter((d) => d.trim() !== ""),
-      criteriAccettazione: criteriAccettazione.filter((c) => c.trim() !== ""),
+      criteriAccettazione: criteriAccettazione.filter((c) => c.trim() !== ""), //elimina le righe vuote inutili
     };
 
     setInvioInCorso(true);
@@ -94,7 +94,7 @@ function DashboardCliente({ onApriTicket }) {
 
   const formValido =
     area !== "" &&
-    prodotto.trim() !== "" &&
+    prodotto.trim() !== "" && //trim esclude le stringe fatte solo di spazi
     descrizione.trim() !== "" &&
     prioritaCliente !== "" &&
     criteriAccettazione.filter((c) => c.trim() !== "").length > 0;
@@ -107,7 +107,7 @@ function DashboardCliente({ onApriTicket }) {
   const inRitardo = tickets.filter(
     (t) =>
       t.scadenza &&
-      new Date(t.scadenza).getTime() < adesso &&
+      new Date(t.scadenza).getTime() < adesso && //le date viaggiano come JSON e arrivano in stringhe da riconvertire
       t.stato !== "risolto" &&
       t.stato !== "chiuso"
   ).length;

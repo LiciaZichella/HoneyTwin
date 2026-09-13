@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config(); //carica l'env e rende disponibili le variabili con process.env
 const express = require('express');
 const mongoose = require('mongoose');
 const ticketRoutes = require("./routes/tickets");
@@ -11,13 +11,13 @@ const { Server } = require("socket.io");
 const app = express();
 const port = process.env.PORT || 3000;
 
-const server = http.createServer(app);
+const server = http.createServer(app); //socket.IO deve agganciarsi alllo stesso server HTTP in cui gira Express
 
 const io = new Server(server, {
   cors: { origin: process.env.FRONTEND_URL || "http://localhost:5173" },
 });
 
-io.on("connection", (socket) => {
+io.on("connection", (socket) => { //registra cosa fa quando un client si collega
   console.log("Client connesso:", socket.id);
   socket.on("disconnect", () => {
     console.log("Client disconnesso:", socket.id);
@@ -30,29 +30,29 @@ app.set("io", io);
 mongoose.connect(process.env.MONGO_URI);
 
 const db = mongoose.connection;
-db.once('open', () => {
+db.once('open', () => { //once unica volta  
   console.log('Connesso a MongoDB Atlas');
 });
-db.on('error', (err) => {
+db.on('error', (err) => { //on in ascolto sempre
   console.error('Errore di connessione a MongoDB:', err);
 });
 
 app.use((req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', process.env.FRONTEND_URL || 'http://localhost:5173');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Origin', process.env.FRONTEND_URL || 'http://localhost:5173'); // chi può chiamare
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE'); //quali verbi HTTP accettato
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization'); //quali header il client puo inviare
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
   next();
 });
 
-app.use(express.json());
+app.use(express.json()); //per poi usare req.body
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 const authRoutes = require("./routes/auth");
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authRoutes); //ogni router montato su un prefisso
 
 const statsRoutes = require("./routes/stats");
 app.use("/api/stats", statsRoutes);

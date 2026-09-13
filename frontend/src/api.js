@@ -1,7 +1,7 @@
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export function apiFetch(percorso, opzioni = {}) {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token"); //token riletot a ogni chiamata, localStorage per mantenersi loggati
 
   const headers = { "Content-Type": "application/json" };
   if (token) {

@@ -36,17 +36,17 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
   useEffect(() => {
     caricaTicket();
     caricaCommenti();
-  }, [ticketId]);
+  }, [ticketId]); //riesegue ogni volta che l'id cambia
 
   useEffect(() => {
-    if (isOperatorePiu) {
+    if (isOperatorePiu) { //l'elenco degli operatori serve per la tendina di riassegnazione
       apiFetch("/api/users/operatori")
         .then((dati) => setOperatori(dati))
         .catch((err) => console.error(err));
     }
   }, [isOperatorePiu]);
 
-    useEffect(() => {
+  useEffect(() => {
     function suCommentoNuovo(dato) {
       if (dato.ticketId === ticketId) {
         caricaCommenti();
@@ -65,7 +65,8 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
     };
   }, [ticketId]);
 
-    function cambiaStato(nuovoStato, motivo) {
+//richiamo le rotte e carico i dati
+  function cambiaStato(nuovoStato, motivo) {
     setErrore("");
     apiFetch(`/api/tickets/${ticketId}/stato`, {
       method: "PATCH",
@@ -80,33 +81,44 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
 
   function riassegna() {
     if (!operatoreScelto) return;
-    apiFetch(`/api/tickets/${ticketId}/assegna`, { method: "PATCH", body: { assegnatario: operatoreScelto } })
+    apiFetch(`/api/tickets/${ticketId}/assegna`, { 
+      method: "PATCH", 
+      body: { assegnatario: operatoreScelto } 
+    })
       .then(() => caricaTicket())
       .catch((err) => setErrore(err.message));
   }
 
   function impostaPrioritaInterna() {
     if (!prioritaInternaScelta) return;
-    apiFetch(`/api/tickets/${ticketId}/priorita-interna`, { method: "PATCH", body: { prioritaInterna: prioritaInternaScelta } })
+    apiFetch(`/api/tickets/${ticketId}/priorita-interna`, { 
+      method: "PATCH", 
+      body: { prioritaInterna: prioritaInternaScelta } 
+    })
       .then(() => caricaTicket())
       .catch((err) => setErrore(err.message));
   }
 
   function riapri() {
-    apiFetch(`/api/tickets/${ticketId}/riapri`, { method: "POST", body: { motivoRiapertura: motivoRiapertura } })
+    apiFetch(`/api/tickets/${ticketId}/riapri`, { 
+      method: "POST", 
+      body: { motivoRiapertura: motivoRiapertura } 
+    })
       .then(() => { setMotivoRiapertura(""); caricaTicket(); })
       .catch((err) => setErrore(err.message));
   }
 
   function approvaRiapertura() {
-    apiFetch(`/api/tickets/${ticketId}/approva-riapertura`, { method: "PATCH" })
+    apiFetch(`/api/tickets/${ticketId}/approva-riapertura`, { 
+      method: "PATCH" })
       .then(() => caricaTicket())
       .catch((err) => setErrore(err.message));
   }
 
   function eliminaTicket() {
     if (!window.confirm("Vuoi davvero eliminare questo ticket?")) return;
-    apiFetch(`/api/tickets/${ticketId}`, { method: "DELETE" })
+    apiFetch(`/api/tickets/${ticketId}`, { 
+      method: "DELETE" })
       .then(() => onIndietro())
       .catch((err) => setErrore(err.message));
   }
@@ -118,7 +130,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
       .catch((err) => console.error(err));
   }
 
-  if (errore && !ticket) {
+  if (errore && !ticket) { //gestione casi errori altrimenti return principale
     return (
       <div>
         <button onClick={onIndietro}>← Torna</button>
@@ -130,25 +142,25 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
     return <p>Caricamento ticket...</p>;
   }
 
-    const isAutore =
+  const isAutore =
     ticket.autore && String(ticket.autore._id) === String(utente._id);
   const isAssegnatario =
     ticket.assegnatario && String(ticket.assegnatario._id) === String(utente._id);
   const puoLavorare = isAssegnatario || isAdmin;
-    // quante ore restano per riaprire liberamente (regola delle 72h)
+  // quante ore restano per riaprire liberamente (regola delle 72h)
   let oreRestanti = null;
   if (ticket.stato === "chiuso" && ticket.chiusoIl) {
     const trascorse = (Date.now() - new Date(ticket.chiusoIl).getTime()) / (1000 * 60 * 60);
-    oreRestanti = 72 - trascorse;
-  }
+    oreRestanti = 72 - trascorse; //Math.ceil arrotonderà per eccesso
+  } //questo valore guida sia il messaggio (verde se c'è tempo o ambra se è scaduto) e sia il bottone riapri o richiedi apertura
 
-    return (
+  return (
     <div className="dettaglio">
       <button className="bottone-secondario torna" onClick={onIndietro}>← Torna</button>
 
       <div className="card dettaglio-intestazione">
         <h2>{ticket.descrizione}</h2>
-                <span className={"pillola p-" + ticket.prioritaCliente}>{ticket.prioritaCliente}</span>
+        <span className={"pillola p-" + ticket.prioritaCliente}>{ticket.prioritaCliente}</span>
         {isOperatorePiu && ticket.prioritaInterna && (
           <span className={"pillola pillola-interna p-" + ticket.prioritaInterna}>
             interna: {ticket.prioritaInterna}
@@ -226,7 +238,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
             <button className="bottone-secondario" onClick={eliminaTicket}>Elimina ticket</button>
           )}
         </div>
-                {isAutore && ticket.stato === "risolto" && (
+        {isAutore && ticket.stato === "risolto" && (
           <div className="nuovo-commento">
             <textarea
               placeholder="Se non va bene: quale criterio di accettazione non è soddisfatto?"

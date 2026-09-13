@@ -36,7 +36,7 @@ router.get("/", autentica, (req, res) => {
 
 router.post("/", autentica, (req, res) => {
   const slaOre = ORE_SLA[req.body.prioritaCliente];
-  const scadenza = new Date(Date.now() + slaOre * 60 * 60 * 1000);
+  const scadenza = new Date(Date.now() + slaOre * 60 * 60 * 1000); //conversione da ore a millisecondi
 
   const nuovoTicket = new Ticket({
     area: req.body.area,
@@ -47,7 +47,7 @@ router.post("/", autentica, (req, res) => {
     prioritaCliente: req.body.prioritaCliente,
     slaOre: slaOre,
     scadenza: scadenza,
-    autore: req.utente.id,
+    autore: req.utente.id, //dal payload di un JWT verificato da autentica
   });
 
   nuovoTicket.save()
@@ -60,7 +60,7 @@ router.post("/", autentica, (req, res) => {
       });
 
       if (ticketSalvato.prioritaCliente === "urgente") {
-        inviaWebhook(ticketSalvato);
+        inviaWebhook(ticketSalvato); //il webhook parte solo per i ticket urgenti (non è legato alla promise della rotta)
       }
 
       res.status(201).json(ticketSalvato);
@@ -90,7 +90,7 @@ router.get("/:id", autentica, (req, res) => {
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
 });
 
-router.delete("/:id", autentica, authorize(3), (req, res) => {
+router.delete("/:id", autentica, authorize(3), (req, res) => { //solo admin
   Ticket.deleteOne({ _id: req.params.id })
     .then((risultato) => {
       if (risultato.deletedCount === 0) {
@@ -151,7 +151,7 @@ router.patch("/:id/stato", autentica, (req, res) => {
         });
       }
 
-      // 3) applico lo stato e gli effetti collaterali
+      // 3) applico lo stato e gli effetti 
       ticket.stato = nuovoStato;
       if (ticket.stato === "in lavorazione" && req.body.motivo) {
         ticket.motivoRiapertura = req.body.motivo;
@@ -197,7 +197,7 @@ router.patch("/:id/priorita-interna", autentica, authorize(2), (req, res) => {
 router.patch("/:id/assegna", autentica, authorize(2), (req, res) => {
   const User = require("../models/user");
 
-  User.findById(req.body.assegnatario)
+  User.findById(req.body.assegnatario) //controlla se è veramente un operatore 
     .then((operatore) => {
       if (!operatore || operatore.ruolo !== "operatore") {
         return res.status(400).json({ error: "L'assegnatario deve essere un operatore valido" });
@@ -240,7 +240,7 @@ router.post("/:id/riapri", autentica, (req, res) => {
         return res.status(400).json({ error: "Il motivo della riapertura è obbligatorio" });
       }
 
-      const oreTrascorse = (Date.now() - ticket.chiusoIl.getTime()) / (1000 * 60 * 60);
+      const oreTrascorse = (Date.now() - ticket.chiusoIl.getTime()) / (1000 * 60 * 60); //per ottenerla in ore
       ticket.motivoRiapertura = req.body.motivoRiapertura;
 
       if (oreTrascorse <= 72) {

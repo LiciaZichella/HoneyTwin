@@ -18,7 +18,7 @@ const ticketSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
-  criteriAccettazione: {
+  criteriAccettazione: { //per essere valida una richiesta si dichiara come verrà verificato dall'utente che è stata risolta 
     type: [String],
     required: true
   },
@@ -33,7 +33,7 @@ const ticketSchema = new mongoose.Schema({
   },
   stato: {
     type: String,
-    enum: ['aperto', 'in carico', 'in lavorazione', 'risolto', 'chiuso'],
+    enum: ['aperto', 'in carico', 'in lavorazione', 'risolto', 'chiuso'], // 5 stati del ciclo di vita
     default: 'aperto'
   },
   riaperture: {
@@ -47,7 +47,7 @@ const ticketSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
-  chiusoIl: {
+  chiusoIl: { //scritto dal server quando ticket viene chiuso, serve per il calcolo delle 72h
     type: Date
   },
   slaOre: { 
@@ -57,11 +57,16 @@ const ticketSchema = new mongoose.Schema({
     type: Date 
   },
   autore: { 
-    type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: "User", 
+    required: true 
+  },
   assegnatario: { 
-    type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: "User" 
+  },
 }, {
-  timestamps: true
+  timestamps: true //aggiunge createdAt e updatedAt 
 });
 
 const Ticket = mongoose.model('Ticket', ticketSchema);

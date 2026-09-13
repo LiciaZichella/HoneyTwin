@@ -18,7 +18,7 @@ router.get("/", autentica, authorize(2), (req, res) => {
         perStato[t.stato] = (perStato[t.stato] || 0) + 1;
         perPriorita[t.prioritaCliente] = (perPriorita[t.prioritaCliente] || 0) + 1;
 
-        const scaduto = t.scadenza && t.scadenza.getTime() < adesso;
+        const scaduto = t.scadenza && t.scadenza.getTime() < adesso; //calcolato se 'in ritardo'
         const nonConcluso = t.stato !== "risolto" && t.stato !== "chiuso";
         if (scaduto && nonConcluso) {
           inRitardo = inRitardo + 1;

@@ -26,7 +26,7 @@ function BoardOperatore({ onApriTicket, utente }) {
     caricaTickets();
   }, []);
 
-  useEffect(() => {
+  useEffect(() => { //due useEffect separati perchè questo gestisce una risorsa esterna e la sua pulizia
     function suTicketCreato() {
       caricaTickets();
     }
@@ -41,7 +41,7 @@ function BoardOperatore({ onApriTicket, utente }) {
     socket.on("ticket:creato", suTicketCreato);
     socket.on("ticket:aggiornato", suTicketAggiornato);
 
-    // pulizia: quando il componente sparisce, tolgo i listener
+    // pulizia: quando il componente sparisce, tolgo i listener 
     return () => {
       socket.off("ticket:creato", suTicketCreato);
       socket.off("ticket:aggiornato", suTicketAggiornato);
@@ -49,7 +49,7 @@ function BoardOperatore({ onApriTicket, utente }) {
     };
   }, []);
 
-  function cambiaStato(id, nuovoStato) {
+  function cambiaStato(id, nuovoStato) { //se un'azione è in corso la funzione esce, protezione dal doppio click
     if (azioneInCorso) return;
     setAzioneInCorso(true);
     setErrore("");
@@ -104,7 +104,7 @@ function BoardOperatore({ onApriTicket, utente }) {
     // da "in carico" a "in-carico" per comporre i nomi di classe
   function classeStato(stato) {
     return stato.replace(/ /g, "-");
-  }
+  }//così il colore della colonna e il filo laterale dipendono dallo stato e si puo comporre 'col-' + classeStato(stato), es: col-in-carico
 
   return (
     <div>

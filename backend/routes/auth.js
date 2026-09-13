@@ -5,7 +5,7 @@ const User = require("../models/user");
 const jwt = require("jsonwebtoken");
 const autentica = require("../middleware/autentica");
 
-router.get("/me", autentica, (req, res) => {
+router.get("/me", autentica, (req, res) => { //utile dopo un ricaricamento della pagina
   User.findById(req.utente.id)
     .then((utente) => {
       if (!utente) {
@@ -23,18 +23,18 @@ router.get("/me", autentica, (req, res) => {
 });
 
 router.post("/register", (req, res) => {
-  bcrypt.hash(req.body.password, 10)
+  bcrypt.hash(req.body.password, 10) //hashing, 10 è il salt rounds
     .then((hash) => {
       const nuovoUtente = new User({
         nome: req.body.nome,
         email: req.body.email,
         passwordHash: hash,
-        azienda: req.body.azienda,
+        azienda: req.body.azienda, //il ruolo non compare perchè solo admin può cambiarlo
       });
       return nuovoUtente.save();
     })
     .then((utenteSalvato) => {
-      res.status(201).json({
+      res.status(201).json({ //risposta con solo i campi sicuri
         _id: utenteSalvato._id,
         nome: utenteSalvato.nome,
         email: utenteSalvato.email,
@@ -43,7 +43,7 @@ router.post("/register", (req, res) => {
       });
     })
     .catch((err) => {
-      if (err.code === 11000) {
+      if (err.code === 11000) { //intercetta l'errore di chiave duplicata di MongoDB
         return res.status(400).json({ error: "Email già registrata" });
       }
       res.status(400).json({ error: err.message });
@@ -59,7 +59,7 @@ router.post("/login", (req, res) => {
 
       return bcrypt.compare(req.body.password, utente.passwordHash).then((corrisponde) => {
         if (!corrisponde) {
-          return res.status(401).json({ error: "Credenziali non valide" });
+          return res.status(401).json({ error: "Credenziali non valide" }); //sia per errore di mail che di password
         }
 
         const token = jwt.sign(

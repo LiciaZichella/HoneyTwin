@@ -11,7 +11,7 @@ router.get("/", autentica, authorize(3), (req, res) => {
     .catch((err) => res.status(500).json({ error: "Errore nel recupero degli utenti" }));
 });
 
-// per la tendina di riassegnazione ticket, solo Admin e Operatore
+// per la tendina di riassegnazione ticket, solo Admin e Operatore(serve a loro per la tendina di riassegnazione ticket)
 router.get("/operatori", autentica, authorize(2), (req, res) => {
   User.find({ ruolo: "operatore" }).select("nome email")
     .then((operatori) => res.json(operatori))
@@ -20,7 +20,7 @@ router.get("/operatori", autentica, authorize(2), (req, res) => {
 
 // cambio ruolo — solo Admin
 router.patch("/:id/ruolo", autentica, authorize(3), (req, res) => {
-  if (req.params.id === req.utente.id) {
+  if (req.params.id === req.utente.id) { // se l'unico admin si declassase il sistema rimarrebbe senza amministratore
     return res.status(400).json({ error: "Non puoi cambiare il tuo stesso ruolo" });
   }
   User.findById(req.params.id)

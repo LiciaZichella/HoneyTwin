@@ -14,7 +14,7 @@ function App() {
   const [ticketSelezionato, setTicketSelezionato] = useState(null);
   const [notifiche, setNotifiche] = useState([]);
 
-  useEffect(() => {
+  useEffect(() => { //per il ripristino della sessione 
     const token = localStorage.getItem("token");
     if (!token) {
       setCaricamento(false);
@@ -32,7 +32,7 @@ function App() {
       });
   }, []);
 
-    useEffect(() => {
+  useEffect(() => {
     function suNotifica(dato) {
       if (!utente) return;
 
@@ -188,7 +188,7 @@ function App() {
         </div>
       </div>
 
-            <div className="notifiche">
+      <div className="notifiche">
         {notifiche.map((n) => (
           <div className="notifica" key={n.id}>
             {n.testo}

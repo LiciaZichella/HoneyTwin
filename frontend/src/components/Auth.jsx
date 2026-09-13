@@ -58,12 +58,12 @@ function Auth({ onLogin }) {
       })
       .then((dati) => {
         localStorage.setItem("token", dati.token);
-        onLogin(dati.utente);
-      })
+        onLogin(dati.utente); //la rotta di registrazione non restituisce il token, concateno login
+      }) //onLogin è la prop ricevuta da App per la vista
       .catch((err) => {
         setErrore(err.message);
         setInCorso(false);
-      });
+      }); //unico catch dopo registrazione e login concatenate
   }
 
   function suInvio(e) {
@@ -97,7 +97,7 @@ function Auth({ onLogin }) {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          onKeyDown={suInvio}
+          onKeyDown={suInvio} /* intercetta l'invio da tastiera */
         />
         {modo === "registrazione" && password.length > 0 && password.length < 6 && (
           <p className="suggerimento">Almeno 6 caratteri ({password.length}/6)</p>
