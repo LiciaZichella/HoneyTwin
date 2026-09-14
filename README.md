@@ -1,8 +1,8 @@
 # TicketFlow
 
-Piattaforma web per la gestione dei ticket di assistenza, sviluppata come progetto per l'esame di Fondamenti del Web (Ingegneria del Software e Fondamenti Web), Politecnico di Bari, anno accademico 2025/2026, docente prof. Antonio Ferrara.
+Piattaforma web per la gestione dei ticket di assistenza, sviluppata come progetto per l'esame di Fondamenti del Web (Ingegneria del Software e Fondamenti Web), Politecnico di Bari, anno accademico 2025/2026.
 
-Autrice: Licia Zichella
+Autrice: Licia Pia Zichella
 
 ## Applicazione online
 
@@ -108,7 +108,8 @@ progetto/
         DettaglioTicket.jsx
         AdminPanel.jsx
   README.md
-  DOCUMENTAZIONE.md
+  TicketFlow-documentazione.docx
+  uml_casi_uso.png
 ```
 
 ## Requisiti
