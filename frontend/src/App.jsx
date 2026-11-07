@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { apiFetch } from "./api";
+import { Routes, Route, Navigate, NavLink, Outlet, useNavigate, useLocation, useParams, Link } from "react-router-dom";
+import { apiFetch, EVENTO_SESSIONE_SCADUTA } from "./api";
+import Landing from "./components/Landing";
 import Auth from "./components/Auth";
 import DashboardCliente from "./components/DashboardCliente";
 import BoardOperatore from "./components/BoardOperatore";
@@ -7,14 +9,21 @@ import AdminPanel from "./components/AdminPanel";
 import DettaglioTicket from "./components/DettaglioTicket";
 import socket from "./socket";
 
+// Percorsi dell'applicazione (ogni vista ha il suo indirizzo, quindi funzionano
+// i pulsanti avanti/indietro del browser, il ricaricamento e i link diretti):
+//   /             pagina iniziale
+//   /accedi       login e registrazione
+//   /ticket       dashboard del cliente oppure board dell'operatore
+//   /ticket/:id   dettaglio di un ticket
+//   /admin        pannello di amministrazione (solo admin)
+
 function App() {
   const [utente, setUtente] = useState(null);
-  const [vista, setVista] = useState("landing");
   const [caricamento, setCaricamento] = useState(true);
-  const [ticketSelezionato, setTicketSelezionato] = useState(null);
   const [notifiche, setNotifiche] = useState([]);
+  const navigate = useNavigate();
 
-  useEffect(() => { //per il ripristino della sessione 
+  useEffect(() => { //per il ripristino della sessione
     const token = localStorage.getItem("token");
     if (!token) {
       setCaricamento(false);
@@ -23,7 +32,6 @@ function App() {
     apiFetch("/api/auth/me")
       .then((u) => {
         setUtente(u);
-        setVista("dashboard");
         setCaricamento(false);
       })
       .catch(() => {
@@ -32,18 +40,31 @@ function App() {
       });
   }, []);
 
+  // se il token scade durante l'uso, api.js lancia questo evento: torno al login
+  useEffect(() => {
+    function suSessioneScaduta() {
+      setUtente(null);
+      navigate("/accedi", { replace: true });
+    }
+    window.addEventListener(EVENTO_SESSIONE_SCADUTA, suSessioneScaduta);
+    return () => window.removeEventListener(EVENTO_SESSIONE_SCADUTA, suSessioneScaduta);
+  }, [navigate]);
+
+  // la connessione in tempo reale parte solo da autenticati, con il token:
+  // il server mette ogni utente nelle sue "stanze" e gli manda solo i suoi eventi
+  useEffect(() => {
+    if (!utente) {
+      socket.disconnect();
+      return;
+    }
+    socket.connect();
+    return () => socket.disconnect();
+  }, [utente]);
+
   useEffect(() => {
     function suNotifica(dato) {
       if (!utente) return;
-
-      // mostro solo le notifiche che mi riguardano
-      const perMioRuolo =
-        dato.perRuolo === "operatore" &&
-        (utente.ruolo === "operatore" || utente.ruolo === "admin");
-      const perMe = dato.perUtente === utente._id;
-      if (!perMioRuolo && !perMe) return;
-
-      const id = Date.now();
+      const id = Date.now() + Math.random(); // evita id duplicati se arrivano due notifiche insieme
       setNotifiche((precedenti) => [...precedenti, { id: id, testo: dato.testo }]);
 
       setTimeout(() => {
@@ -59,132 +80,97 @@ function App() {
 
   function handleLogin(u) {
     setUtente(u);
-    setVista("dashboard");
   }
   function handleLogout() {
     localStorage.removeItem("token");
     setUtente(null);
-    setVista("landing");
-  }
-  function handleApriTicket(id) {
-    setTicketSelezionato(id);
-    setVista("dettaglio");
   }
 
   if (caricamento) {
     return <p className="contenitore">Caricamento...</p>;
   }
 
-  if (vista === "landing") {
-    return (
-      <div className="landing">
-        <div className="hero">
-          <div className="hero-testo">
-            <span className="eyebrow">Assistenza senza ambiguità</span>
-            <h1>Ogni ticket nasce <span>completo</span>.</h1>
-            <p className="tagline">TicketFlow guida la segnalazione e gestisce da sé priorità, scadenze e ruoli.</p>
-            <p className="sotto">Form strutturato con criteri di accettazione, SLA automatiche e board del team.</p>
-            <div className="hero-azioni">
-              <button onClick={() => setVista("auth")}>Accedi / Registrati</button>
-            </div>
-          </div>
+  return (
+    <Routes>
+      <Route path="/" element={utente ? <Navigate to="/ticket" replace /> : <Landing />} />
+      <Route path="/accedi" element={<PaginaAccesso utente={utente} onLogin={handleLogin} />} />
+      <Route path="/esci" element={<Esci utente={utente} onLogout={handleLogout} />} />
 
-          <div className="hero-peek">
-            <div className="peek-colonna">
-              <div className="peek-header aperto">aperto · 2</div>
-              <div className="peek-card bordo-aperto">
-                <p>Checkout in errore</p>
-                <span className="pillola p-urgente">urgente</span>
-                <span className="pillola p-ritardo pulsante-ritardo">in ritardo</span>
-              </div>
-              <div className="peek-card bordo-aperto ritardo-b">
-                <p>Report mensile vuoto</p>
-                <span className="pillola p-media">media</span>
-              </div>
-            </div>
+      <Route element={<RichiedeAccesso utente={utente} />}>
+        <Route
+          element={
+            <Layout
+              utente={utente}
+              notifiche={notifiche}
+              setNotifiche={setNotifiche}
+            />
+          }
+        >
+          <Route path="/ticket" element={<Dashboard utente={utente} />} />
+          <Route path="/ticket/:id" element={<PaginaDettaglio utente={utente} />} />
+          <Route
+            path="/admin"
+            element={
+              utente && utente.ruolo === "admin" ? (
+                <div>
+                  <Link to="/ticket" className="bottone-secondario link-bottone">← Torna</Link>
+                  <AdminPanel utente={utente} />
+                </div>
+              ) : (
+                <Navigate to="/ticket" replace />
+              )
+            }
+          />
+        </Route>
+      </Route>
 
-            <div className="peek-colonna sfalsata">
-              <div className="peek-header lavorazione">in lavorazione · 1</div>
-              <div className="peek-card bordo-lavorazione ritardo-c">
-                <p>Filtro catalogo non funziona</p>
-                <span className="pillola p-alta">alta</span>
-                <p className="peek-meta">Giulia · scade tra 3h</p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <Route path="*" element={<NonTrovata />} />
+    </Routes>
+  );
+}
 
-        <div className="passi">
-          <div className="passo">
-            <div className="passo-numero passo-1">1</div>
-            <h3>Form guidato</h3>
-            <p>Area, descrizione e criteri di accettazione obbligatori: niente segnalazioni vaghe.</p>
-          </div>
-          <div className="passo">
-            <div className="passo-numero passo-2">2</div>
-            <h3>SLA automatiche</h3>
-            <p>La priorità fissa una scadenza calcolata dal server. È sempre chiaro cosa è in ritardo.</p>
-          </div>
-          <div className="passo">
-            <div className="passo-numero passo-3">3</div>
-            <h3>Ruoli e permessi</h3>
-            <p>Cliente, operatore e admin: ognuno vede e fa solo ciò che gli compete.</p>
-          </div>
-        </div>
-
-        <div className="ciclo">
-          <h2>Un percorso chiaro, dall'apertura alla chiusura</h2>
-          <p className="sotto">Ogni passaggio di stato è controllato: nessun salto, nessuna sorpresa.</p>
-
-          <div className="catena">
-            <div className="tappa">
-              <span className="pillola s-aperto">aperto</span>
-              <p>il cliente segnala</p>
-            </div>
-            <span className="freccia">→</span>
-            <div className="tappa">
-              <span className="pillola s-in-carico">in carico</span>
-              <p>un operatore lo prende</p>
-            </div>
-            <span className="freccia">→</span>
-            <div className="tappa">
-              <span className="pillola s-in-lavorazione">in lavorazione</span>
-              <p>si lavora alla soluzione</p>
-            </div>
-            <span className="freccia">→</span>
-            <div className="tappa">
-              <span className="pillola s-risolto">risolto</span>
-              <p>il cliente verifica</p>
-            </div>
-            <span className="freccia">→</span>
-            <div className="tappa">
-              <span className="pillola s-chiuso">chiuso</span>
-              <p>riapribile entro 72h</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="piede">Politecnico di Bari · Fondamenti del Web</div>
-      </div>
-    );
+// dopo il login torna alla pagina che l'utente voleva aprire (per esempio un link a un ticket)
+function PaginaAccesso({ utente, onLogin }) {
+  const location = useLocation();
+  const destinazione = (location.state && location.state.da) || "/ticket";
+  if (utente) {
+    return <Navigate to={destinazione} replace />;
   }
+  return <Auth onLogin={onLogin} />;
+}
 
-  if (vista === "auth") {
-    return <Auth onLogin={handleLogin} />;
+// pagina di uscita: chiude la sessione e torna alla pagina iniziale.
+// È una pagina a sé, fuori da quelle protette, così il logout non passa da /accedi
+function Esci({ utente, onLogout }) {
+  useEffect(() => {
+    if (utente) onLogout();
+  }, [utente, onLogout]);
+  // aspetto che l'utente sia davvero uscito, altrimenti "/" rimanderebbe alla board
+  return utente ? null : <Navigate to="/" replace />;
+}
+
+// protegge le pagine riservate: senza login si va su /accedi, ricordando dove si voleva andare
+function RichiedeAccesso({ utente }) {
+  const location = useLocation();
+  if (!utente) {
+    return <Navigate to="/accedi" replace state={{ da: location.pathname }} />;
   }
+  return <Outlet />;
+}
 
+function Layout({ utente, notifiche, setNotifiche }) {
   return (
     <div>
       <div className="barra">
-        <span className="marchio">TicketFlow</span>
+        <Link to="/ticket" className="marchio">TicketFlow</Link>
         <div className="utente-info">
           <span>{utente.nome} · {utente.ruolo}</span>
-          {utente.ruolo === "admin" && vista !== "admin" && (
-            <button className="bottone-secondario" onClick={() => setVista("admin")}>
+          {utente.ruolo === "admin" && (
+            <NavLink to="/admin" className="bottone-secondario link-bottone">
               Pannello Admin
-            </button>
+            </NavLink>
           )}
-          <button className="bottone-secondario" onClick={handleLogout}>Esci</button>
+          <Link to="/esci" replace className="bottone-secondario link-bottone">Esci</Link>
         </div>
       </div>
 
@@ -192,38 +178,47 @@ function App() {
         {notifiche.map((n) => (
           <div className="notifica" key={n.id}>
             {n.testo}
-            <button onClick={() => setNotifiche(notifiche.filter((x) => x.id !== n.id))}>×</button>
+            <button onClick={() => setNotifiche((attuali) => attuali.filter((x) => x.id !== n.id))}>×</button>
           </div>
         ))}
       </div>
 
       <div className="contenitore">
-        {vista === "dashboard" && (
-          <div>
-            {utente.ruolo === "cliente" && (
-              <DashboardCliente onApriTicket={handleApriTicket} />
-            )}
-            {(utente.ruolo === "operatore" || utente.ruolo === "admin") && (
-              <BoardOperatore onApriTicket={handleApriTicket} utente={utente} />
-            )}
-          </div>
-        )}
-
-        {vista === "dettaglio" && (
-          <DettaglioTicket
-            ticketId={ticketSelezionato}
-            utente={utente}
-            onIndietro={() => setVista("dashboard")}
-          />
-        )}
-
-        {vista === "admin" && utente.ruolo === "admin" && (
-          <div>
-            <button className="bottone-secondario" onClick={() => setVista("dashboard")}>← Torna</button>
-            <AdminPanel utente={utente} />
-          </div>
-        )}
+        <Outlet />
       </div>
+    </div>
+  );
+}
+
+function Dashboard({ utente }) {
+  const navigate = useNavigate();
+  const apriTicket = (id) => navigate(`/ticket/${id}`);
+
+  if (utente.ruolo === "cliente") {
+    return <DashboardCliente onApriTicket={apriTicket} />;
+  }
+  return <BoardOperatore onApriTicket={apriTicket} utente={utente} />;
+}
+
+function PaginaDettaglio({ utente }) {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  return (
+    <DettaglioTicket
+      key={id}
+      ticketId={id}
+      utente={utente}
+      onIndietro={() => navigate("/ticket")}
+    />
+  );
+}
+
+function NonTrovata() {
+  return (
+    <div className="contenitore">
+      <h2>Pagina non trovata</h2>
+      <p className="stato-riga">L'indirizzo non corrisponde a nessuna pagina di TicketFlow.</p>
+      <Link to="/">Torna alla pagina iniziale</Link>
     </div>
   );
 }

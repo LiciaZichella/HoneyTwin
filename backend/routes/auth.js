@@ -23,11 +23,18 @@ router.get("/me", autentica, (req, res) => { //utile dopo un ricaricamento della
 });
 
 router.post("/register", (req, res) => {
-  bcrypt.hash(req.body.password, 10) //hashing, 10 è il salt rounds
+  // stessi controlli del frontend, ripetuti sul server: il client non è mai affidabile
+  const nome = (req.body.nome || "").trim();
+  const email = (req.body.email || "").trim().toLowerCase();
+  const password = req.body.password || "";
+  if (nome === "" || !email.includes("@") || password.length < 6) {
+    return res.status(400).json({ error: "Nome, email valida e password di almeno 6 caratteri sono obbligatori" });
+  }
+  bcrypt.hash(password, 10) //hashing, 10 è il salt rounds
     .then((hash) => {
       const nuovoUtente = new User({
-        nome: req.body.nome,
-        email: req.body.email,
+        nome: nome,
+        email: email,
         passwordHash: hash,
         azienda: req.body.azienda, //il ruolo non compare perchè solo admin può cambiarlo
       });
@@ -51,13 +58,13 @@ router.post("/register", (req, res) => {
 });
 
 router.post("/login", (req, res) => {
-  User.findOne({ email: req.body.email })
+  User.findOne({ email: (req.body.email || "").trim().toLowerCase() }) // le email sono salvate in minuscolo
     .then((utente) => {
       if (!utente) {
         return res.status(401).json({ error: "Credenziali non valide" });
       }
 
-      return bcrypt.compare(req.body.password, utente.passwordHash).then((corrisponde) => {
+      return bcrypt.compare(req.body.password || "", utente.passwordHash).then((corrisponde) => {
         if (!corrisponde) {
           return res.status(401).json({ error: "Credenziali non valide" }); //sia per errore di mail che di password
         }

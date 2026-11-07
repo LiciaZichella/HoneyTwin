@@ -7,6 +7,7 @@ const swaggerDocument = require("./swagger");
 
 const http = require("http");
 const { Server } = require("socket.io");
+const { configuraSocket } = require("./realtime");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -17,12 +18,7 @@ const io = new Server(server, {
   cors: { origin: process.env.FRONTEND_URL || "http://localhost:5173" },
 });
 
-io.on("connection", (socket) => { //registra cosa fa quando un client si collega
-  console.log("Client connesso:", socket.id);
-  socket.on("disconnect", () => {
-    console.log("Client disconnesso:", socket.id);
-  });
-});
+configuraSocket(io); // autenticazione JWT e stanze: ogni client riceve solo gli eventi che lo riguardano
 
 // rendo io disponibile alle rotte
 app.set("io", io);
@@ -48,6 +44,11 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json()); //per poi usare req.body
+
+// controllo di salute, usato da Docker per sapere quando il servizio è pronto
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, istanza: process.env.ISTANZA || "reale", db: mongoose.connection.readyState === 1 });
+});
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 

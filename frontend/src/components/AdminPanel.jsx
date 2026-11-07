@@ -130,7 +130,7 @@ function AdminPanel({ utente }) {
                 <td>{u.email}</td>
                 <td>{u.azienda || "—"}</td>
                 <td><span className={"pillola r-" + u.ruolo}>{u.ruolo}</span></td>
-                <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td>{new Date(u.createdAt).toLocaleDateString("it-IT")}</td>
                 <td>
                   <div className="riga-azioni">
                     <select
@@ -174,7 +174,7 @@ function AdminPanel({ utente }) {
                 <td>{t.area}</td>
                 <td><span className={"pillola p-" + t.prioritaCliente}>{t.prioritaCliente}</span></td>
                 <td><span className={"pillola s-" + classeStato(t.stato)}>{t.stato}</span></td>
-                <td>{new Date(t.createdAt).toLocaleDateString()}</td>
+                <td>{new Date(t.createdAt).toLocaleDateString("it-IT")}</td>
                 <td>
                   <button className="bottone-pericolo" onClick={() => eliminaTicket(t._id)}>
                     Elimina

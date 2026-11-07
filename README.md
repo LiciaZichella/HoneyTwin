@@ -62,6 +62,7 @@ Backend
 Frontend
 
 - React con Vite
+- React Router per la navigazione (indirizzi, avanti/indietro del browser)
 - socket.io-client per la ricezione degli eventi in tempo reale
 - Fogli di stile CSS scritti interamente a mano, senza librerie di componenti
 
@@ -80,6 +81,8 @@ progetto/
     index.js               punto di avvio, middleware globali, montaggio dei router
     swagger.js             documento OpenAPI 3.0 delle API
     webhook.js             invio della notifica esterna
+    realtime.js            Socket.IO con autenticazione e stanze per ruolo/utente
+    seed.js                dati finti e honeytoken (profili reale e trappola)
     models/
       user.js
       ticket.js
@@ -96,12 +99,13 @@ progetto/
     index.html
     vite.config.js
     src/
-      main.jsx             montaggio dell'applicazione React
-      App.jsx              guscio, navigazione, notifiche
+      main.jsx             montaggio dell'applicazione React con BrowserRouter
+      App.jsx              rotte (React Router), pagine protette, layout, notifiche
       api.js               helper per le chiamate HTTP autenticate
       socket.js            connessione Socket.IO condivisa
       index.css            foglio di stile unico
       components/
+        Landing.jsx
         Auth.jsx
         DashboardCliente.jsx
         BoardOperatore.jsx
@@ -140,6 +144,33 @@ npm run dev
 ```
 
 L'interfaccia è raggiungibile all'indirizzo http://localhost:5173.
+
+## Avvio con Docker (sistema reale e trappola)
+
+Per il progetto HoneyTwin TicketFlow gira in locale con Docker, con un database MongoDB locale al posto di Atlas
+e due istanze create dalla stessa immagine: quella **reale** e la **trappola**, isolata su una rete senza
+accesso all'esterno. Le modifiche rispetto alla versione d'esame sono descritte in `MODIFICHE.md`.
+
+Requisiti: Docker Desktop (o Docker Engine con il plugin compose).
+
+```
+cp .env.example .env                                   # poi cambia i segreti nel file .env
+docker compose up -d --build                           # costruisce e avvia tutto
+docker compose --profile seed run --rm seed-reale      # dati finti nell'istanza reale
+docker compose --profile seed run --rm seed-trappola   # dati finti nella trappola
+```
+
+- Applicazione: http://localhost:5173
+- API e documentazione Swagger: http://localhost:3000/api-docs
+- Pozzo delle chiamate in uscita (al posto di Discord): http://localhost:8081/richieste
+- Honeytoken generati: cartella `dati/`
+
+Per fermare tutto: `docker compose down`. Per cancellare anche i database: `docker compose down -v`.
+
+### Senza Docker, con MongoDB locale
+
+Nel file `backend/.env` imposta `MONGO_URI=mongodb://localhost:27017/ticketflow` e `JWT_SECRET`,
+poi da `backend/` esegui `node seed.js` per i dati finti e `node index.js` per il server.
 
 ## Variabili d'ambiente
 

@@ -5,6 +5,7 @@ const Ticket = require("../models/ticket");
 const autentica = require("../middleware/autentica");
 const authorize = require("../middleware/authorize");
 const Comment = require("../models/comment");
+const { emettiTicket, notificaStaff, notificaUtente, STAFF, stanzaUtente } = require("../realtime");
 const ORE_SLA = { urgente: 4, alta: 8, media: 24, bassa: 72 };
 const TRANSIZIONI = {
   aperto: [{ a: "in carico", chiPuo: "operatore" }],
@@ -36,6 +37,9 @@ router.get("/", autentica, (req, res) => {
 
 router.post("/", autentica, (req, res) => {
   const slaOre = ORE_SLA[req.body.prioritaCliente];
+  if (!slaOre) {
+    return res.status(400).json({ error: "Priorità non valida" }); // senza priorità valida non si può calcolare la scadenza
+  }
   const scadenza = new Date(Date.now() + slaOre * 60 * 60 * 1000); //conversione da ore a millisecondi
 
   const nuovoTicket = new Ticket({
@@ -53,11 +57,8 @@ router.post("/", autentica, (req, res) => {
   nuovoTicket.save()
     .then((ticketSalvato) => {
       const io = req.app.get("io");
-      io.emit("ticket:creato", ticketSalvato);
-      io.emit("notifica", {
-        perRuolo: "operatore",
-        testo: `Nuovo ticket ${ticketSalvato.prioritaCliente}: ${ticketSalvato.descrizione}`,
-      });
+      emettiTicket(io, "ticket:creato", ticketSalvato);
+      notificaStaff(io, `Nuovo ticket ${ticketSalvato.prioritaCliente}: ${ticketSalvato.descrizione}`);
 
       if (ticketSalvato.prioritaCliente === "urgente") {
         inviaWebhook(ticketSalvato); //il webhook parte solo per i ticket urgenti (non è legato alla promise della rotta)
@@ -80,7 +81,7 @@ router.get("/:id", autentica, (req, res) => {
       // solo l'autore del ticket o un operatore/admin possono vederne il dettaglio
       const isOperatorePiu =
         req.utente.ruolo === "operatore" || req.utente.ruolo === "admin";
-      const isAutore = ticket.autore._id.toString() === req.utente.id;
+      const isAutore = ticket.autore != null && ticket.autore._id.toString() === req.utente.id; // l'autore può essere stato eliminato
       if (!isOperatorePiu && !isAutore) {
         return res.status(403).json({ error: "Non puoi vedere questo ticket" });
       }
@@ -91,12 +92,13 @@ router.get("/:id", autentica, (req, res) => {
 });
 
 router.delete("/:id", autentica, authorize(3), (req, res) => { //solo admin
-  Ticket.deleteOne({ _id: req.params.id })
-    .then((risultato) => {
-      if (risultato.deletedCount === 0) {
+  Ticket.findByIdAndDelete(req.params.id)
+    .then((eliminato) => {
+      if (!eliminato) {
         return res.status(404).json({ error: "Ticket non trovato" });
       }
-      req.app.get("io").emit("ticket:eliminato", { _id: req.params.id });
+      Comment.deleteMany({ ticket: eliminato._id }).catch(() => {}); // niente commenti orfani
+      emettiTicket(req.app.get("io"), "ticket:eliminato", eliminato);
       res.json({ message: "Ticket eliminato" });
     })
     .catch((err) => res.status(400).json({ error: "Id non valido" }));
@@ -168,11 +170,8 @@ router.patch("/:id/stato", autentica, (req, res) => {
 
       return ticket.save().then((aggiornato) => {
         const io = req.app.get("io");
-        io.emit("ticket:aggiornato", aggiornato);
-        io.emit("notifica", {
-          perUtente: aggiornato.autore.toString(),
-          testo: `Il tuo ticket "${aggiornato.descrizione}" è ora ${aggiornato.stato}`,
-        });
+        emettiTicket(io, "ticket:aggiornato", aggiornato);
+        notificaUtente(io, aggiornato.autore, `Il tuo ticket "${aggiornato.descrizione}" è ora ${aggiornato.stato}`);
         res.json(aggiornato);
       });
     })
@@ -187,7 +186,7 @@ router.patch("/:id/priorita-interna", autentica, authorize(2), (req, res) => {
       }
       ticket.prioritaInterna = req.body.prioritaInterna;
       return ticket.save().then((aggiornato) => {
-        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        emettiTicket(req.app.get("io"), "ticket:aggiornato", aggiornato);
         res.json(aggiornato);
       });
     })
@@ -209,7 +208,7 @@ router.patch("/:id/assegna", autentica, authorize(2), (req, res) => {
         }
         ticket.assegnatario = req.body.assegnatario;
         return ticket.save().then((aggiornato) => {
-          req.app.get("io").emit("ticket:aggiornato", aggiornato);
+          emettiTicket(req.app.get("io"), "ticket:aggiornato", aggiornato);
           res.json(aggiornato);
         });
       });
@@ -253,7 +252,7 @@ router.post("/:id/riapri", autentica, (req, res) => {
       }
 
       return ticket.save().then((aggiornato) => {
-        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        emettiTicket(req.app.get("io"), "ticket:aggiornato", aggiornato);
         res.json(aggiornato);
       });
     })
@@ -276,7 +275,7 @@ router.patch("/:id/approva-riapertura", autentica, authorize(2), (req, res) => {
       ticket.richiestaRiapertura = false;
 
       return ticket.save().then((aggiornato) => {
-        req.app.get("io").emit("ticket:aggiornato", aggiornato);
+        emettiTicket(req.app.get("io"), "ticket:aggiornato", aggiornato);
         res.json(aggiornato);
       });
     })
@@ -304,6 +303,7 @@ router.get("/:id/commenti", autentica, (req, res) => {
 
       return Comment.find(filtro)
         .populate("autore", "nome ruolo")
+        .sort({ createdAt: 1 }) // in ordine cronologico
         .then((commenti) => res.json(commenti));
     })
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
@@ -338,29 +338,22 @@ router.post("/:id/commenti", autentica, (req, res) => {
 
       return nuovoCommento.save().then((salvato) => {
         const io = req.app.get("io");
-        io.emit("commento:nuovo", {
-          ticketId: req.params.id,
-          interno: salvato.interno,
-        });
+        const evento = { ticketId: req.params.id, interno: salvato.interno };
+        io.to(STAFF).emit("commento:nuovo", evento);
+        if (!salvato.interno) {
+          // le note interne non devono arrivare al cliente, nemmeno come evento
+          io.to(stanzaUtente(ticket.autore)).emit("commento:nuovo", evento);
+        }
 
         if (salvato.interno) {
           // nota interna: avviso solo il team
-          io.emit("notifica", {
-            perRuolo: "operatore",
-            testo: `Nuova nota interna su "${ticket.descrizione}"`,
-          });
+          notificaStaff(io, `Nuova nota interna su "${ticket.descrizione}"`);
         } else if (isOperatorePiu) {
           // risposta dell'operatore: avviso l'autore
-          io.emit("notifica", {
-            perUtente: ticket.autore.toString(),
-            testo: `Nuova risposta sul tuo ticket "${ticket.descrizione}"`,
-          });
+          notificaUtente(io, ticket.autore, `Nuova risposta sul tuo ticket "${ticket.descrizione}"`);
         } else {
           // messaggio del cliente: avviso il team
-          io.emit("notifica", {
-            perRuolo: "operatore",
-            testo: `Nuovo messaggio del cliente su "${ticket.descrizione}"`,
-          });
+          notificaStaff(io, `Nuovo messaggio del cliente su "${ticket.descrizione}"`);
         }
 
         res.status(201).json(salvato);

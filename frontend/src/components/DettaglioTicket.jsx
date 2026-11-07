@@ -11,6 +11,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
   const [commenti, setCommenti] = useState([]);
   const [testoCommento, setTestoCommento] = useState("");
   const [notaInterna, setNotaInterna] = useState(false);
+  const [erroreCommento, setErroreCommento] = useState("");
 
   const [operatori, setOperatori] = useState([]);
   const [operatoreScelto, setOperatoreScelto] = useState("");
@@ -126,15 +127,15 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
   function inviaCommento() {
     if (testoCommento.trim() === "") return;
     apiFetch(`/api/tickets/${ticketId}/commenti`, { method: "POST", body: { testo: testoCommento, interno: notaInterna } })
-      .then(() => { setTestoCommento(""); setNotaInterna(false); caricaCommenti(); })
-      .catch((err) => console.error(err));
+      .then(() => { setTestoCommento(""); setNotaInterna(false); setErroreCommento(""); caricaCommenti(); })
+      .catch((err) => setErroreCommento(err.message)); // l'errore ora si vede, non solo in console
   }
 
   if (errore && !ticket) { //gestione casi errori altrimenti return principale
     return (
       <div>
-        <button onClick={onIndietro}>← Torna</button>
-        <p>Errore: {errore}</p>
+        <button className="bottone-secondario" onClick={onIndietro}>← Torna</button>
+        <p className="errore">Errore: {errore}</p>
       </div>
     );
   }
@@ -177,8 +178,8 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
           <div className="info-voce"><span>Prodotto</span>{ticket.prodotto}</div>
           <div className="info-voce"><span>Autore</span>{ticket.autore ? ticket.autore.nome : "—"}</div>
           <div className="info-voce"><span>Assegnatario</span>{ticket.assegnatario ? ticket.assegnatario.nome : "non assegnato"}</div>
-          <div className="info-voce"><span>Aperto il</span>{new Date(ticket.createdAt).toLocaleString()}</div>
-          <div className="info-voce"><span>Scadenza SLA</span>{new Date(ticket.scadenza).toLocaleString()}</div>
+          <div className="info-voce"><span>Aperto il</span>{new Date(ticket.createdAt).toLocaleString("it-IT")}</div>
+          <div className="info-voce"><span>Scadenza SLA</span>{new Date(ticket.scadenza).toLocaleString("it-IT")}</div>
           {ticket.riaperture > 0 && <div className="info-voce"><span>Riaperture</span>{ticket.riaperture}</div>}
         </div>
         {ticket.motivoRiapertura && (
@@ -305,7 +306,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
           commenti.map((c) => (
             <div className={c.interno ? "commento commento-interno" : "commento"} key={c._id}>
               <div className="commento-testa">
-                <strong>{c.autore ? c.autore.nome : "—"}</strong> · {c.autore ? c.autore.ruolo : "—"} · {new Date(c.createdAt).toLocaleString()}
+                <strong>{c.autore ? c.autore.nome : "—"}</strong> · {c.autore ? c.autore.ruolo : "—"} · {new Date(c.createdAt).toLocaleString("it-IT")}
                 {c.interno && <span className="etichetta-interna">[nota interna]</span>}
               </div>
               <div>{c.testo}</div>
@@ -322,6 +323,7 @@ function DettaglioTicket({ ticketId, utente, onIndietro }) {
             </label>
           )}
           <button onClick={inviaCommento} disabled={testoCommento.trim() === ""}>Invia</button>
+          {erroreCommento && <p className="errore">{erroreCommento}</p>}
         </div>
       </div>
     </div>

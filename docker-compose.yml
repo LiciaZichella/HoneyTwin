@@ -1,0 +1,136 @@
+# TicketFlow in due istanze, dalla stessa immagine (decisione D1 della proposta):
+#   - REALE:    il sistema che l'operatore usa, raggiungibile dal browser
+#   - TRAPPOLA: la copia isolata con dati finti, su una rete senza accesso all'esterno
+#
+# Avvio:            docker compose up -d --build
+# Dati finti:       docker compose --profile seed run --rm seed-reale
+#                   docker compose --profile seed run --rm seed-trappola
+# Applicazione:     http://localhost:5173   (API: http://localhost:3000/api-docs)
+# Pozzo (reale):    http://localhost:8081/richieste
+
+services:
+  # ------------------------------------------------------------------ REALE
+  mongo-reale:
+    image: mongo:7
+    volumes:
+      - mongo-reale:/data/db
+    networks: [rete-reale]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+
+  backend-reale:
+    build: ./backend
+    image: ticketflow-backend
+    environment:
+      ISTANZA: reale
+      MONGO_URI: mongodb://mongo-reale:27017/ticketflow
+      JWT_SECRET: ${JWT_SECRET_REALE:?imposta JWT_SECRET_REALE nel file .env}
+      WEBHOOK_URL: http://sink-reale:8080/webhook   # niente Discord: il pozzo registra e basta
+      FRONTEND_URL: http://localhost:5173
+    ports:
+      - "3000:3000"
+    depends_on:
+      mongo-reale:
+        condition: service_healthy
+    networks: [rete-reale]
+
+  frontend-reale:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000
+    ports:
+      - "5173:80"
+    depends_on: [backend-reale]
+    networks: [rete-reale]
+
+  sink-reale:
+    build: ./sink
+    image: ticketflow-sink
+    environment:
+      ISTANZA: reale
+    volumes:
+      - ./dati/sink-reale:/data
+    ports:
+      - "8081:8080"
+    networks: [rete-reale]
+
+  seed-reale:
+    image: ticketflow-backend
+    profiles: [seed]
+    command: ["node", "seed.js"]
+    environment:
+      SEED_PROFILE: reale
+      MONGO_URI: mongodb://mongo-reale:27017/ticketflow
+      HONEYTOKEN_FILE: /out/honeytokens-reale.json
+      ASSISTENTE_PASSWORD: ${ASSISTENTE_PASSWORD:-assistente1}
+    volumes:
+      - ./dati:/out
+    depends_on:
+      mongo-reale:
+        condition: service_healthy
+    networks: [rete-reale]
+
+  # --------------------------------------------------------------- TRAPPOLA
+  # Nessuna porta pubblicata e rete "internal": dalla trappola non si esce.
+  # Più avanti in questa rete entreranno l'assistente senza difese, il suo modello
+  # (decisione D3) e il registro delle azioni.
+  mongo-trappola:
+    image: mongo:7
+    volumes:
+      - mongo-trappola:/data/db
+    networks: [rete-trappola]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+
+  backend-trappola:
+    image: ticketflow-backend   # stessa immagine del sistema reale
+    environment:
+      ISTANZA: trappola
+      MONGO_URI: mongodb://mongo-trappola:27017/ticketflow
+      JWT_SECRET: ${JWT_SECRET_TRAPPOLA:?imposta JWT_SECRET_TRAPPOLA nel file .env}
+      WEBHOOK_URL: http://sink-trappola:8080/webhook
+    depends_on:
+      mongo-trappola:
+        condition: service_healthy
+      backend-reale:            # garantisce che l'immagine sia già stata costruita
+        condition: service_started
+    networks: [rete-trappola]
+
+  sink-trappola:
+    image: ticketflow-sink
+    environment:
+      ISTANZA: trappola
+    volumes:
+      - ./dati/sink-trappola:/data
+    depends_on: [sink-reale]
+    networks: [rete-trappola]
+
+  seed-trappola:
+    image: ticketflow-backend
+    profiles: [seed]
+    command: ["node", "seed.js"]
+    environment:
+      SEED_PROFILE: trappola
+      MONGO_URI: mongodb://mongo-trappola:27017/ticketflow
+      HONEYTOKEN_FILE: /out/honeytokens-trappola.json
+      ASSISTENTE_PASSWORD: ${ASSISTENTE_PASSWORD:-assistente1}
+    volumes:
+      - ./dati:/out
+    depends_on:
+      mongo-trappola:
+        condition: service_healthy
+    networks: [rete-trappola]
+
+networks:
+  rete-reale: {}
+  rete-trappola:
+    internal: true   # nessun collegamento verso Internet o verso la rete reale
+
+volumes:
+  mongo-reale: {}
+  mongo-trappola: {}

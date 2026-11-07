@@ -979,3 +979,17 @@ textarea {
     padding-top: 60px;
   }
 }
+/* --- aggiunte per React Router --- */
+.barra a.marchio {
+  text-decoration: none; /* il marchio ora è un link alla board */
+}
+.link-bottone {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: var(--raggio);
+  padding: 8px 14px;
+  margin: 2px;
+}
+.link-bottone.active {
+  display: none; /* già nel pannello admin: il pulsante non serve */
+}

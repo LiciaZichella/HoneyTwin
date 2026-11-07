@@ -25,6 +25,7 @@ function DashboardCliente({ onApriTicket }) {
     apiFetch("/api/tickets")
       .then((dati) => {
         setTickets(dati);
+        setErrore("");
         setCaricamento(false);
       })
       .catch((err) => {
@@ -73,6 +74,7 @@ function DashboardCliente({ onApriTicket }) {
     };
 
     setInvioInCorso(true);
+    setErrore("");
     apiFetch("/api/tickets", { method: "POST", body: nuovoTicket })
       .then(() => {
         setArea("");
@@ -184,7 +186,7 @@ function DashboardCliente({ onApriTicket }) {
         <h2>I miei ticket</h2>
         {errore && <p className="errore">{errore}</p>}
         {caricamento && <p className="stato-riga">Caricamento...</p>}
-        {tickets.length === 0 ? (
+        {caricamento ? null : tickets.length === 0 ? ( /* il messaggio "nessun ticket" solo a caricamento finito */
           <p className="stato-riga">Non hai ancora ticket. Compila il form qui a fianco per aprirne uno.</p>
         ) : (
           tickets.map((t) => (
