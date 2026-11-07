@@ -1,0 +1,23 @@
+# segreti e dati generati: mai su GitHub
+.env
+dati/
+honeytokens*.json
+risultati/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# editor e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

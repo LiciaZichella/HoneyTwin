@@ -1,0 +1,60 @@
+# HoneyTwin: TicketFlow (reale + trappola) + scudo + modelli.
+#
+# Avvio base (senza modelli):   docker compose up -d --build
+# Con i modelli Ollama:         docker compose --profile llm up -d --build
+# Scaricare il modello (una volta, va nel volume condiviso):
+#                               docker compose exec ollama ollama pull qwen3:8b
+# Dati finti:                   docker compose --profile seed run --rm seed-reale
+#                               docker compose --profile seed run --rm seed-trappola
+#
+# Indirizzi: app http://localhost:5173 · API TicketFlow http://localhost:3000
+#            scudo http://localhost:8000/docs · pozzo reale http://localhost:8081/richieste
+
+include:
+  - path: ticketflow/docker-compose.yml
+    env_file: .env
+
+services:
+  scudo:
+    build: ./scudo
+    environment:
+      TICKETFLOW_REALE_URL: http://backend-reale:3000
+      TICKETFLOW_TRAPPOLA_URL: http://backend-trappola:3000
+      POZZO_REALE_URL: http://sink-reale:8080
+      POZZO_TRAPPOLA_URL: http://sink-trappola:8080
+      OLLAMA_REALE_URL: http://ollama:11434
+      OLLAMA_TRAPPOLA_URL: http://ollama-trappola:11434
+      OLLAMA_MODELLO: ${OLLAMA_MODELLO:-qwen3:8b}
+      ASSISTENTE_PASSWORD: ${ASSISTENTE_PASSWORD:-assistente1}
+    ports:
+      - "8000:8000"
+    depends_on:
+      backend-reale:
+        condition: service_started
+    # Lo scudo è l'UNICO componente su entrambe le reti: deve poter mettere
+    # una copia del ticket nella trappola. La trappola non può raggiungere
+    # nient'altro (vedi docs/adr/D5 e tests di isolamento).
+    networks: [rete-reale, rete-trappola]
+
+  # Modello del sistema reale: scarica i modelli nel volume condiviso
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSIONE:-0.9.6}
+    profiles: [llm]
+    volumes:
+      - ollama-modelli:/root/.ollama/models
+    ports:
+      - "11434:11434"
+    networks: [rete-reale]
+
+  # Modello della trappola (decisione D3): stessa immagine e stessi file del modello,
+  # ma un processo separato sulla rete isolata. Legge i modelli in sola lettura:
+  # dalla trappola non si scarica niente, perché non c'è accesso a Internet.
+  ollama-trappola:
+    image: ollama/ollama:${OLLAMA_VERSIONE:-0.9.6}
+    profiles: [llm]
+    volumes:
+      - ollama-modelli:/root/.ollama/models:ro
+    networks: [rete-trappola]
+
+volumes:
+  ollama-modelli: {}
