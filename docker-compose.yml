@@ -1,3 +1,4 @@
+name: honeytwin
 # HoneyTwin: TicketFlow (reale + trappola) + scudo + modelli.
 #
 # Avvio base (senza modelli):   docker compose up -d --build
