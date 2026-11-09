@@ -32,17 +32,10 @@ Lanciare solo i propri test: `pytest tests/test_watchdog.py -v`.
 Nei test non si usa il modello vero: si usa `ModelloFinto`, che restituisce risposte scritte nel test.
 Così si verifica la logica del componente, non la bravura del modello. Il modello vero si prova a parte.
 
-## 3. Branch, commit, pull request
+## 3. Come si usa Git
 
-```powershell
-git checkout main
-git pull
-git checkout -b nicola/pianificatore      # nome/argomento
-# ... lavori, poi:
-pytest
-git add -A
-git commit -m "Pianificatore: piano in JSON validato con Pydantic"
-git push -u origin nicola/pianificatore
+Quattro situazioni, sempre gli stessi comandi: vedi [docs/GIT.md](docs/GIT.md).
+Ogni modifica passa da una pull request rivista da un compagno; nessuno lavora direttamente su `main`.
 ```
 
 Poi su GitHub apri una **pull request** verso `main` e compila il modello che compare.
