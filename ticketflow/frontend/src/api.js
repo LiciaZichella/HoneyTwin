@@ -1,9 +1,11 @@
 const API = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const SCUDO = import.meta.env.VITE_SCUDO_URL || "";
+export const SCUDO_ATTIVO = SCUDO !== "";
 
 // evento lanciato quando il server risponde 401 a un utente che era loggato
 export const EVENTO_SESSIONE_SCADUTA = "ticketflow:sessione-scaduta";
 
-export function apiFetch(percorso, opzioni = {}) {
+function richiesta(base, percorso, opzioni = {}) {
   const token = localStorage.getItem("token"); //token riletto a ogni chiamata, localStorage per mantenersi loggati
 
   const headers = { "Content-Type": "application/json" };
@@ -11,7 +13,7 @@ export function apiFetch(percorso, opzioni = {}) {
     headers.Authorization = "Bearer " + token;
   }
 
-  return fetch(API + percorso, {
+    return fetch(base + percorso, {
     method: opzioni.method || "GET",
     headers: headers,
     body: opzioni.body ? JSON.stringify(opzioni.body) : undefined,
@@ -35,9 +37,19 @@ export function apiFetch(percorso, opzioni = {}) {
           window.dispatchEvent(new Event(EVENTO_SESSIONE_SCADUTA));
         }
         if (!res.ok) {
-          throw new Error(dati.error || "Errore");
+          throw new Error(dati.error || (typeof dati.detail === "string" ? dati.detail : "") || "Errore");
         }
         return dati;
       });
     });
+}
+
+// TicketFlow
+export function apiFetch(percorso, opzioni = {}) {
+  return richiesta(API, percorso, opzioni);
+}
+
+// scudo HoneyTwin (gateway): stesso token, stessa gestione degli errori
+export function scudoFetch(percorso, opzioni = {}) {
+  return richiesta(SCUDO, percorso, opzioni);
 }

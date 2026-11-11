@@ -6,6 +6,8 @@ RUN npm ci
 COPY . .
 ARG VITE_API_URL=http://localhost:3000
 ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_SCUDO_URL=
+ENV VITE_SCUDO_URL=$VITE_SCUDO_URL
 RUN npm run build
 
 # 2) file statici serviti da nginx, con il rimando a index.html per React Router
