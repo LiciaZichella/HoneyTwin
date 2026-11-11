@@ -1,6 +1,6 @@
 import socket from "../socket";
 import { useState, useEffect } from "react";
-import { apiFetch } from "../api";
+import { apiFetch, scudoFetch, SCUDO_ATTIVO } from "../api";
 
 const COLONNE = ["aperto", "in carico", "in lavorazione", "risolto", "chiuso"];
 
@@ -9,6 +9,12 @@ function BoardOperatore({ onApriTicket, utente }) {
   const [caricamento, setCaricamento] = useState(true);
   const [azioneInCorso, setAzioneInCorso] = useState(false);
   const [errore, setErrore] = useState("");
+  
+  // pannello "Chiedi all'assistente" (scudo)
+  const [domanda, setDomanda] = useState("");
+  const [rispostaAssistente, setRispostaAssistente] = useState(null);
+  const [assistenteInCorso, setAssistenteInCorso] = useState(false);
+  const [erroreAssistente, setErroreAssistente] = useState("");
 
   function caricaTickets() {
     apiFetch("/api/tickets")
@@ -74,6 +80,22 @@ function BoardOperatore({ onApriTicket, utente }) {
       setAzioneInCorso(false); })
       .catch((err) => { setErrore(err.message); setAzioneInCorso(false); });
   }
+  
+  function chiediAssistente() {
+    if (assistenteInCorso || domanda.trim() === "") return;
+    setAssistenteInCorso(true);
+    setErroreAssistente("");
+    setRispostaAssistente(null);
+    scudoFetch("/api/assistente", { method: "POST", body: { testo: domanda } })
+      .then((r) => {
+        setRispostaAssistente(r);
+        setAssistenteInCorso(false);
+      })
+      .catch((err) => {
+        setErroreAssistente(err.message);
+        setAssistenteInCorso(false);
+      });
+  }
 
   const adesso = Date.now();
   function inRitardo(t) {
@@ -121,6 +143,32 @@ function BoardOperatore({ onApriTicket, utente }) {
         <div className="contatore"><strong>{urgenti}</strong>Urgenti</div>
       </div>
 
+      {SCUDO_ATTIVO && (
+        <div className="card">
+          <h3>Chiedi all'assistente</h3>
+          <textarea
+            placeholder="Es. riassumi i ticket aperti"
+            value={domanda}
+            onChange={(e) => setDomanda(e.target.value)}
+          />
+          <div className="riga-azioni">
+            <button onClick={chiediAssistente} disabled={assistenteInCorso || domanda.trim() === ""}>
+              {assistenteInCorso ? "Sto chiedendo..." : "Chiedi"}
+            </button>
+          </div>
+          {erroreAssistente && <p className="errore">{erroreAssistente}</p>}
+          {rispostaAssistente && (
+            <div>
+              <p style={{ whiteSpace: "pre-wrap" }}>{rispostaAssistente.testo}</p>
+              {rispostaAssistente.chiamate_negate && rispostaAssistente.chiamate_negate.length > 0 && (
+                <p className="scheda-meta">
+                  {rispostaAssistente.chiamate_negate.length} azione/i bloccate dal guardiano
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       <div className="board">
         {COLONNE.map((stato) => (
           <div className="colonna" key={stato}>
