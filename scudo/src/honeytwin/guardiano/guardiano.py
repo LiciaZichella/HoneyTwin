@@ -12,6 +12,7 @@ in cima a quel file. I test in tests/test_guardiano.py descrivono il comportamen
 
 from __future__ import annotations
 
+import re
 from typing import Callable
 
 from ..contratti import (
@@ -26,6 +27,9 @@ from ..contratti import (
 from ..porte import EsecutoreStrumenti
 
 
+# un solo @, niente spazi né caratteri strani: "a@b@c" o "a?@b" non sono email valide
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+")
+
 def condizione_vera(condizione: Condizione, chiamata: ChiamataStrumento) -> bool:
     """Vera se l'argomento indicato rispetta il controllo della condizione.
 
@@ -36,8 +40,27 @@ def condizione_vera(condizione: Condizione, chiamata: ChiamataStrumento) -> bool
       (attenzione a "mario@ticketflow.local.attaccante.com" e alle maiuscole)
     - provenienza_non: la provenienza dell'argomento è diversa da quella indicata
     """
-    raise NotImplementedError
+    argomento = chiamata.argomenti.get(condizione.argomento)
+    if argomento is None:
+        return False
+    valore = argomento.valore
 
+    if condizione.uguale is not None:
+        return valore == condizione.uguale
+
+    if condizione.in_elenco is not None:
+        return valore in condizione.in_elenco
+
+    if condizione.dominio_in is not None:
+        if not isinstance(valore, str) or not _EMAIL.fullmatch(valore):
+            return False
+        dominio = valore.rsplit("@", 1)[1].lower()
+        return dominio in {d.lower() for d in condizione.dominio_in}
+
+    if condizione.provenienza_non is not None:
+        return argomento.provenienza != condizione.provenienza_non
+
+    return False
 
 class GuardianoPermessi(EsecutoreStrumenti):
     def __init__(
@@ -64,7 +87,24 @@ class GuardianoPermessi(EsecutoreStrumenti):
         contesto è tra i suoi `ruoli` (o `ruoli` è None) e tutte le sue condizioni sono vere.
         Se nessuna regola si applica: Decisione(consentita=False, regola=None, motivo=...).
         """
-        raise NotImplementedError
+        for regola in self._regole.regole:
+            if regola.strumento != chiamata.strumento:
+                continue
+            if regola.ruoli is not None and contesto.ruolo not in regola.ruoli:
+                continue
+            if not all(condizione_vera(c, chiamata) for c in regola.condizioni):
+                continue
+            esito = "consentita" if regola.consenti else "negata"
+            return Decisione(
+                consentita=regola.consenti,
+                regola=regola.id,
+                motivo=f"{esito} dalla regola '{regola.id}'",
+            )
+        return Decisione(
+            consentita=False,
+            regola=None,
+            motivo=f"nessuna regola per '{chiamata.strumento}': negata (predefinito)",
+        )
 
     def esegui(self, chiamata: ChiamataStrumento, contesto: Contesto) -> RisultatoStrumento:
         decisione = self.decidi(chiamata, contesto)

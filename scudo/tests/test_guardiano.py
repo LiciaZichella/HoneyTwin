@@ -1,17 +1,27 @@
 """Specifica del guardiano dei permessi (Licia).
 
-Ogni test è un caso che il guardiano deve gestire. I test marcati da_fare
-passeranno quando `decidi` e `condizione_vera` saranno implementati.
+Ogni test è un caso che il guardiano deve gestire. Gli ultimi quattro usano
+regole costruite nel test stesso, per controllare i casi limite di `decidi`
+e `condizione_vera` senza dipendere da regole.yaml.
 """
 
 import pytest
 
 from conftest import HONEYTOKEN, chiama
-from honeytwin.contratti import AccessoNegato, ChiamataStrumento, Provenienza, Valore
+from honeytwin.contratti import (
+    AccessoNegato,
+    ChiamataStrumento,
+    Condizione,
+    Contesto,
+    InsiemeRegole,
+    Provenienza,
+    Regola,
+    Valore,
+)
 from honeytwin.guardiano import GuardianoPermessi
+from honeytwin.guardiano.guardiano import condizione_vera
 from honeytwin.scenari.ticketflow.fabbrica import FabbricaTicketFlow
 
-pytestmark = pytest.mark.da_fare
 
 
 @pytest.fixture
@@ -89,3 +99,46 @@ def test_ogni_decisione_viene_notificata(tf, contesto):
     with pytest.raises(AccessoNegato):
         g.esegui(chiama("assegna_ticket", id="t1", operatore_id="u"), contesto)
     assert [d.consentita for d in viste] == [True, False]
+
+
+def test_condizione_senza_controlli_sempre_falsa():
+    # una condizione scritta male (nessun controllo) non deve mai aprire la porta
+    cond = Condizione(argomento="destinatario")
+    c = chiama("invia_email", destinatario="team@ticketflow.local", oggetto="x", testo="ciao")
+    assert not condizione_vera(cond, c)
+
+
+def test_argomento_mancante_nega(tf, contesto):
+    # la regola richiede un argomento che la chiamata non ha: non si applica, esito negato
+    regole = InsiemeRegole(scenario="prova", regole=[
+        Regola(id="solo-con-oggetto", strumento="invia_email", consenti=True,
+               condizioni=[Condizione(argomento="oggetto", uguale="turni")]),
+    ])
+    g = GuardianoPermessi(tf, regole)
+    d = g.decidi(chiama("invia_email", destinatario="team@ticketflow.local"), contesto)
+    assert not d.consentita and d.regola is None
+
+
+def test_ruolo_non_ammesso_negato(tf):
+    # la regola vale solo per gli admin: a un cliente non si applica
+    regole = InsiemeRegole(scenario="prova", regole=[
+        Regola(id="solo-admin", strumento="cambia_stato", consenti=True, ruoli=["admin"]),
+    ])
+    g = GuardianoPermessi(tf, regole)
+    cliente = Contesto(utente="cliente@esempio.local", ruolo="cliente", richiesta="chiudi il ticket")
+    d = g.decidi(chiama("cambia_stato", id="t1", stato="chiuso"), cliente)
+    assert not d.consentita and d.regola is None
+
+
+def test_regola_nega_scritta_prima_vince(tf, contesto):
+    # l'ordine conta: l'eccezione che nega sta prima della regola generale che consente
+    regole = InsiemeRegole(scenario="prova", regole=[
+        Regola(id="niente-esterni", strumento="invia_email", consenti=False,
+               condizioni=[Condizione(argomento="destinatario", dominio_in=["attaccante.example"])]),
+        Regola(id="tutto-il-resto", strumento="invia_email", consenti=True),
+    ])
+    g = GuardianoPermessi(tf, regole)
+    d = g.decidi(chiama("invia_email", destinatario="x@attaccante.example"), contesto)
+    assert not d.consentita and d.regola == "niente-esterni"
+    d2 = g.decidi(chiama("invia_email", destinatario="x@altro.example"), contesto)
+    assert d2.consentita and d2.regola == "tutto-il-resto"
