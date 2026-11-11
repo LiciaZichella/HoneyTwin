@@ -29,6 +29,10 @@ class Config:
     soglia_devia: float = float(os.getenv("SOGLIA_DEVIA", "0.6"))
     soglia_blocca: float = float(os.getenv("SOGLIA_BLOCCA", "0.9"))
 
+    # Servizio trappola dello scudo (POST /elabora) e frontend ammesso dal CORS
+    trappola_url: str = os.getenv("TRAPPOLA_URL", "http://localhost:8001")
+    frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
     # Dove scrivere registro ed eventi
     cartella_dati: str = os.getenv("CARTELLA_DATI", "dati")
 

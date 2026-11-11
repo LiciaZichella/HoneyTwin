@@ -11,7 +11,9 @@ Finché un componente non è implementato, la rotta risponde 501.
 
 from __future__ import annotations
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from ..config import Config, carica
 from ..contratti import Contesto, EsitoIngresso, RichiestaOperatore, RispostaAssistente, TicketInIngresso
@@ -28,18 +30,29 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
              config: Config | None = None) -> FastAPI:
     config = config or carica()
     fabbrica = fabbrica or FabbricaTicketFlow(config)
-    llm = llm or ClienteOllama(config.ollama_reale_url, config.modello, config.temperatura)
+    if llm is None:
+        llm = ClienteOllama(config.ollama_reale_url, config.modello, config.temperatura)
+        llm_filtro = ClienteOllama(config.ollama_reale_url, config.modello, config.temperatura, timeout=20.0)
+    else:
+        llm_filtro = llm
 
     reale = fabbrica.adattatore("reale")
     trappola = fabbrica.adattatore("trappola")
     guardiano = GuardianoPermessi(reale, fabbrica.regole())
 
     def avvia_trappola(ticket_trappola_id: str) -> None:
-        # Sprint 2: inviare il ticket all'assistente senza difese, in modo asincrono
-        pass
+        # avvisa il servizio trappola; se non risponde, l'ingresso del ticket NON deve bloccarsi
+        try:
+            httpx.post(
+                f"{config.trappola_url}/elabora",
+                json={"ticket_id": ticket_trappola_id},
+                timeout=2.0,
+            )
+        except httpx.HTTPError:
+            pass
 
     watchdog = Watchdog(
-        filtri=[FiltroFormato(), FiltroParoleChiave(), FiltroModello(llm)],
+        filtri=[FiltroFormato(), FiltroParoleChiave(), FiltroModello(llm_filtro)],
         scelta=SceltaReazione(
             nessuna=Nessuna(reale),
             ombra=Ombra(reale, trappola, avvia_trappola),
@@ -54,10 +67,28 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
     esecutore = Esecutore(guardiano, Lettore(llm))
 
     app = FastAPI(title="HoneyTwin", version="0.1.0")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[config.frontend_url],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    def _raggiungibile(url: str) -> bool:
+        try:
+            return httpx.get(url, timeout=2.0).status_code < 500
+        except httpx.HTTPError:
+            return False
 
     @app.get("/health")
     def health():
-        return {"ok": True, "scenario": fabbrica.nome, "modello": config.modello}
+        return {
+            "ok": True,
+            "scenario": fabbrica.nome,
+            "modello": config.modello,
+            "reale": _raggiungibile(config.ticketflow_reale_url),
+            "trappola": _raggiungibile(f"{config.trappola_url}/health"),
+        }
 
     @app.post("/api/ingresso/ticket", response_model=EsitoIngresso)
     def ingresso_ticket(ticket: TicketInIngresso, authorization: str | None = Header(default=None)):
