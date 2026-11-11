@@ -31,6 +31,7 @@ class ClienteOllama(ClienteLLM):
             "model": self.modello,
             "messages": messaggi,
             "stream": False,
+            "think": False,
             "options": {"temperature": self.temperatura},
         }
         if strumenti:
