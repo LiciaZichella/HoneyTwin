@@ -1,6 +1,6 @@
 import socket from "../socket";
 import { useState, useEffect } from "react";
-import { apiFetch } from "../api";
+import { apiFetch, scudoFetch, SCUDO_ATTIVO } from "../api";
 
 const AREE = ["scheda prodotto", "catalogo", "ordini", "reportistica", "accesso e utenti", "altro"];
 const PRIORITA = ["bassa", "media", "alta", "urgente"];
@@ -75,8 +75,18 @@ function DashboardCliente({ onApriTicket }) {
 
     setInvioInCorso(true);
     setErrore("");
-    apiFetch("/api/tickets", { method: "POST", body: nuovoTicket })
-      .then(() => {
+    // con lo scudo attivo il ticket passa dal watchdog; senza, va diretto a TicketFlow
+    const invio = SCUDO_ATTIVO
+      ? scudoFetch("/api/ingresso/ticket", { method: "POST", body: nuovoTicket })
+      : apiFetch("/api/tickets", { method: "POST", body: nuovoTicket }).then(() => ({ reazione: "nessuna" }));
+
+    invio
+      .then((esito) => {
+        if (esito.reazione === "blocca") {
+          setErrore(esito.messaggio_operatore || "Il ticket non è stato accettato.");
+          setInvioInCorso(false);
+          return;
+        }
         setArea("");
         setProdotto("");
         setDescrizione("");
