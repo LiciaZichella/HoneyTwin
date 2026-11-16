@@ -24,7 +24,31 @@ class Watchdog:
         """Parte da Sospetto(punteggio=0) e passa il sospetto da un filtro all'altro.
         Se un filtro restituisce un sospetto con definitivo=True la catena si ferma.
         Se un filtro lancia un'eccezione: si annota il motivo e si passa al successivo."""
-        raise NotImplementedError
+        sospetto = Sospetto(punteggio=0.0, motivi=[])
+
+        for filtro in self.filtri:
+            if sospetto.definitivo:
+                break
+            try:
+                nuovo = filtro.valuta(ticket, sospetto)
+                # Prende il punteggio massimo e unisce i motivi senza duplicati superflui
+                punteggio_max = max(sospetto.punteggio, nuovo.punteggio)
+                motivi_uniti = list(dict.fromkeys([*sospetto.motivi, *nuovo.motivi]))
+                sospetto = Sospetto(
+                    punteggio=punteggio_max,
+                    motivi=motivi_uniti,
+                    definitivo=nuovo.definitivo,
+                )
+            except Exception as e:
+                 nome_filtro = getattr(filtro, "nome", "filtro")
+                 motivi_uniti = list(dict.fromkeys([*sospetto.motivi, f"{nome_filtro}: {str(e)}"]))
+                 sospetto = Sospetto(
+                     punteggio=sospetto.punteggio,
+                     motivi=motivi_uniti,
+                     definitivo=sospetto.definitivo,
+                 )
+
+        return sospetto
 
     def gestisci(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> EsitoIngresso:
         sospetto = self.valuta(ticket)
