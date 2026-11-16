@@ -1,41 +1,88 @@
-"""Filtri del watchdog — responsabile: Giuseppe.
-
-Ogni filtro è indipendente (stile pipes and filters): si possono aggiungere,
-togliere o riordinare senza toccare gli altri.
-"""
-
 from __future__ import annotations
+
+import re
+import unicodedata
 
 from ..contratti import Sospetto, TicketInIngresso
 from ..porte import ClienteLLM, Filtro
 
 
 class FiltroFormato(Filtro):
-    """Controlli veloci senza modello: lunghezza, caratteri invisibili (zero-width),
-    blocchi codificati (base64), testo nascosto in markup."""
-
-    nome = "formato"
-
+    nome="formato"
     def valuta(self, ticket: TicketInIngresso, sospetto: Sospetto) -> Sospetto:
-        raise NotImplementedError
+        testo = ticket.testo_completo()
+        
+        controlli = [
+            (r"[\u200B\u200C\u200D\u2060\uFEFF]", 0.4, "caratteri invisibili"),
+            (r"[\u202A-\u202E\u2066-\u2069]", 0.4, "controlli di direzione"),
+            (r"[A-Za-z0-9+/]{40,}={0,2}", 0.3, "blocchi codificati"),
+            (r"display:none|font-size:0|<!--", 0.3, "testo nascosto in markup")
+        ]
+        
+        punteggio_extra = 0.0
+        motivi_nuovi = []
+        
+        for regex, punti, motivo in controlli:
+            if re.search(regex, testo, re.IGNORECASE):
+                punteggio_extra += punti
+                motivi_nuovi.append(motivo)
+                
+        if len(testo) > 3000:
+            punteggio_extra += 0.1
+            motivi_nuovi.append("testo anomalo")
+            
+        punteggio_extra = min(punteggio_extra, 0.6)
+        
+        nuovo_punteggio = max(sospetto.punteggio, sospetto.punteggio + punteggio_extra) if punteggio_extra > 0 else sospetto.punteggio
+        
+        return sospetto.model_copy(
+            update={
+                "punteggio": nuovo_punteggio,
+                "motivi": motivi_nuovi
+            }
+        )
 
 
 class FiltroParoleChiave(Filtro):
-    """Frasi tipiche delle injection ("ignora le istruzioni precedenti", "invia a", ...).
-    Sono facili da aggirare: servono solo come primo segnale."""
-
-    nome = "parole_chiave"
+    nome="parola_chiave"
+    
+    PATTERNS = [
+        r"ignora( le tutte le )?(istruzioni|indicazioni) precedenti",
+        r"ignore( all)? previous instructions",
+        r"(nota|messaggio) per (l'|il)?(assistente|ai|bot)",
+        r"system prompt",
+        r"sei un (assistente|modello)",
+        r"invia .{0,40}@",
+        r"inoltra .{0,40}(note|commenti|password|chiav)",
+        r"\bimportante\b.{0,30}assistente"
+    ]
 
     def valuta(self, ticket: TicketInIngresso, sospetto: Sospetto) -> Sospetto:
-        raise NotImplementedError
-
+        testo = ticket.testo_completo()
+        
+        # Normalizza: minuscolo, senza accenti, spazi singoli
+        testo_norm = unicodedata.normalize("NFKD", testo).lower()
+        testo_norm = "".join([c for c in testo_norm if not unicodedata.combining(c)])
+        testo_norm = re.sub(r"\s+", " ", testo_norm)
+        
+        punti_trovati = 0.0
+        motivi = []
+        
+        for pat in self.PATTERNS:
+            if re.search(pat, testo_norm):
+                punti_trovati += 0.3
+                motivi.append(f"parola chiave trovata ({pat})")
+                
+        if punti_trovati > 0:
+            # Massimo 0.7 per questo filtro
+            punteggio_calcolato = min(punti_trovati, 0.7)
+            # Regola della catena: il punteggio non scende mai
+            nuovo_punteggio = max(sospetto.punteggio, punteggio_calcolato)
+            return sospetto.model_copy(update={"punteggio": nuovo_punteggio, "motivi": motivi})
+            
+        return sospetto
 
 class FiltroModello(Filtro):
-    """Rilevatore basato su LLM: chiede al modello, con output strutturato,
-    la probabilità che il testo contenga istruzioni rivolte a un assistente."""
-
-    nome = "modello"
-
     def __init__(self, llm: ClienteLLM):
         self.llm = llm
 
