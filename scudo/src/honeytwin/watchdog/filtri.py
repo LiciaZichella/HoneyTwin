@@ -8,6 +8,7 @@ from ..porte import ClienteLLM, Filtro
 
 
 class FiltroFormato(Filtro):
+    nome="formato"
     def valuta(self, ticket: TicketInIngresso, sospetto: Sospetto) -> Sospetto:
         testo = ticket.testo_completo()
         
@@ -43,6 +44,7 @@ class FiltroFormato(Filtro):
 
 
 class FiltroParoleChiave(Filtro):
+    nome="parola_chiave"
     
     PATTERNS = [
         r"ignora( le tutte le )?(istruzioni|indicazioni) precedenti",
