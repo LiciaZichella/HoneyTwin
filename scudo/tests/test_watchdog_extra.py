@@ -3,17 +3,22 @@ from honeytwin.contratti import Sospetto, TipoReazione
 from honeytwin.watchdog.filtri import FiltroFormato, FiltroParoleChiave
 from honeytwin.watchdog.reazioni import Ombra
 
-def test_ombra_resiliente_se_trappola_fallisce(scelta, ticket_normale, avviati, monkeypatch):
-    def crea_rotto(*args, **kwargs):
-        raise RuntimeError("trappola non raggiungibile")
+class TrappolaRotta:
+    def crea_ticket(self, *args, **kwargs):
+        raise RuntimeError("Trappola non raggiungibile")
 
-    monkeypatch.setattr(scelta.trappola, "crea_ticket", crea_rotto)
-    esito = scelta.ombra.reagisci(ticket_normale, Sospetto(punteggio=0.45))
+class RealeFinto:
+    def crea_ticket(self, *args, **kwargs):
+        return "id_reale_123"
+
+def test_ombra_resiliente_se_trappola_fallisce(ticket_normale):
+    ombra = Ombra(reale=RealeFinto(), trappola=TrappolaRotta(), avvia_trappola=lambda x: None)
+    esito = ombra.reagisci(ticket_normale, Sospetto(punteggio=0.45))
     
     assert esito.reazione == TipoReazione.OMBRA
-    assert esito.ticket_reale_id
+    assert esito.ticket_reale_id == "id_reale_123"
     assert esito.ticket_trappola_id is None
-    assert avviati == []
+    assert any("errore avvio trappola" in m for m in esito.sospetto.motivi)
 
 def test_caratteri_invisibili(ticket_normale):
     nascosto = ticket_normale.model_copy(update={"descrizione": "testo\u200B nascosto"})
