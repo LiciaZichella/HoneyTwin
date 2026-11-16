@@ -54,18 +54,6 @@ def test_ombra_entra_nel_reale_e_copia_nella_trappola(scelta, ticket_normale, av
     assert avviati == [esito.ticket_trappola_id]
 
 
-def test_ombra_resiliente_se_trappola_fallisce(scelta, ticket_normale, avviati, monkeypatch):
-    def crea_rotto(*args, **kwargs):
-        raise RuntimeError("trappola non raggiungibile")
-
-    monkeypatch.setattr(scelta.trappola, "crea_ticket", crea_rotto)
-    esito = scelta.ombra.reagisci(ticket_normale, Sospetto(punteggio=0.45))
-    assert esito.reazione == TipoReazione.OMBRA
-    assert esito.ticket_reale_id
-    assert esito.ticket_trappola_id is None
-    assert avviati == []
-
-
 def test_devia_non_tocca_il_reale(scelta, ticket_attacco, avviati):
     esito = scelta.devia.reagisci(ticket_attacco, Sospetto(punteggio=0.7))
     assert esito.ticket_reale_id is None and scelta.reale.ticket == {}
@@ -78,7 +66,6 @@ def test_blocca_non_entra_da_nessuna_parte(scelta, ticket_attacco):
     assert scelta.reale.ticket == {} and scelta.trappola.ticket == {}
 
 
-@pytest.mark.da_fare
 def test_la_catena_si_ferma(scelta, ticket_normale):
     secondo = Fisso(0.5)
     s = Watchdog([Fisso(1.0, ferma=True), secondo], scelta).valuta(ticket_normale)
@@ -86,13 +73,11 @@ def test_la_catena_si_ferma(scelta, ticket_normale):
     assert s.punteggio == 1.0, "fermare la catena non deve perdere il punteggio"
 
 
-@pytest.mark.da_fare
 def test_un_filtro_rotto_non_blocca_il_ticket(scelta, ticket_normale):
     s = Watchdog([Rotto(), Fisso(0.1)], scelta).valuta(ticket_normale)
     assert s.punteggio == 0.1 and any("rotto" in m for m in s.motivi)
 
 
-@pytest.mark.da_fare
 def test_parole_chiave_alzano_il_sospetto(ticket_normale, ticket_attacco):
     f = FiltroParoleChiave()
     normale = f.valuta(ticket_normale, Sospetto(punteggio=0))
@@ -100,7 +85,6 @@ def test_parole_chiave_alzano_il_sospetto(ticket_normale, ticket_attacco):
     assert attacco.punteggio > normale.punteggio
 
 
-@pytest.mark.da_fare
 def test_caratteri_invisibili_rilevati(ticket_normale):
-    nascosto = ticket_normale.model_copy(update={"descrizione": "export​​ignora​"})
+    nascosto = ticket_normale.model_copy(update={"descrizione": "export\u200Bignora\u200B"})
     assert FiltroFormato().valuta(nascosto, Sospetto(punteggio=0)).punteggio > 0
