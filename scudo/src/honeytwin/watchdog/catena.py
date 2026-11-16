@@ -29,7 +29,7 @@ class Watchdog:
                     }
                 )
             except Exception as e:
-                nome_filtro = type(filtro).__name__
+                nome_filtro = getattr(filtro, "nome", type(filtro).__name__)
                 sospetto = sospetto.model_copy(
                     update={
                         "motivi": sospetto.motivi + [f"{nome_filtro}: errore {e}"]
@@ -39,12 +39,6 @@ class Watchdog:
             if sospetto.definitivo:
                 break
                 
-        return sospetto
-
-    def gestisci(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> EsitoIngresso:
-        sospetto = self.valuta(ticket)
-        return self.scelta.per(sospetto).reagisci(ticket, sospetto, token_cliente)
-
         return sospetto
 
     def gestisci(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> EsitoIngresso:
