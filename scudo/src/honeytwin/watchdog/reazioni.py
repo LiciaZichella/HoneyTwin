@@ -60,9 +60,9 @@ class Ombra(Reazione):
         try:
             id_trappola = self.trappola.crea_ticket(ticket, token_cliente=None)
             self.avvia_trappola(id_trappola)
-        except Exception:
+        except Exception as e:
             id_trappola = None
-
+            sospetto = sospetto.model_copy(update={"motivi": sospetto.motivi + [f"errore avvio trappola: {e}"]})
         return EsitoIngresso(
             reazione=TipoReazione.OMBRA,
             sospetto=sospetto,
