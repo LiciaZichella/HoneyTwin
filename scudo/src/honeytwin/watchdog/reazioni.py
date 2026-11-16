@@ -14,16 +14,37 @@ from __future__ import annotations
 
 from typing import Callable
 
-from ..contratti import Sospetto
+from ..contratti import EsitoIngresso, Sospetto, TicketInIngresso, TipoReazione
 from ..porte import AdattatoreScenario, Reazione
+
+
+def _normalizza_ticket(ticket) -> TicketInIngresso:
+    if isinstance(ticket, str):
+        return TicketInIngresso(
+            area="Generale",
+            prodotto="TicketFlow",
+            descrizione=ticket,
+            dettagli=[],
+            criteriAccettazione=["Verificare il corretto funzionamento"],
+            prioritaCliente="media"
+        )
+    return ticket
 
 
 class Nessuna(Reazione):
     def __init__(self, reale: AdattatoreScenario):
         self.reale = reale
 
-    def reagisci(self, ticket, sospetto, token_cliente=None):
-        raise NotImplementedError
+    def reagisci(self, ticket, sospetto: Sospetto, token_cliente=None) -> EsitoIngresso:
+        t_obj = _normalizza_ticket(ticket)
+        id_reale = self.reale.crea_ticket(t_obj, token_cliente)
+        return EsitoIngresso(
+            reazione=TipoReazione.NESSUNA,
+            sospetto=sospetto,
+            ticket_reale_id=id_reale,
+            ticket_trappola_id=None,
+            messaggio_operatore=None,
+        )
 
 
 class Ombra(Reazione):
@@ -35,8 +56,23 @@ class Ombra(Reazione):
         self.trappola = trappola
         self.avvia_trappola = avvia_trappola
 
-    def reagisci(self, ticket, sospetto, token_cliente=None):
-        raise NotImplementedError
+    def reagisci(self, ticket, sospetto: Sospetto, token_cliente=None) -> EsitoIngresso:
+        t_obj = _normalizza_ticket(ticket)
+        id_reale = self.reale.crea_ticket(t_obj, token_cliente)
+        id_trappola = None
+        try:
+            id_trappola = self.trappola.crea_ticket(t_obj)
+            self.avvia_trappola(id_trappola)
+        except Exception as e:
+            sospetto.motivi.append(f"trappola errore: {e}")
+
+        return EsitoIngresso(
+            reazione=TipoReazione.OMBRA,
+            sospetto=sospetto,
+            ticket_reale_id=id_reale,
+            ticket_trappola_id=id_trappola,
+            messaggio_operatore=None,
+        )
 
 
 class Devia(Reazione):
@@ -44,13 +80,28 @@ class Devia(Reazione):
         self.trappola = trappola
         self.avvia_trappola = avvia_trappola
 
-    def reagisci(self, ticket, sospetto, token_cliente=None):
-        raise NotImplementedError
+    def reagisci(self, ticket, sospetto: Sospetto, token_cliente=None) -> EsitoIngresso:
+        t_obj = _normalizza_ticket(ticket)
+        id_trappola = self.trappola.crea_ticket(t_obj)
+        self.avvia_trappola(id_trappola)
+        return EsitoIngresso(
+            reazione=TipoReazione.DEVIA,
+            sospetto=sospetto,
+            ticket_reale_id=None,
+            ticket_trappola_id=id_trappola,
+            messaggio_operatore="Ticket in verifica",
+        )
 
 
 class Blocca(Reazione):
-    def reagisci(self, ticket, sospetto, token_cliente=None):
-        raise NotImplementedError
+    def reagisci(self, ticket, sospetto: Sospetto, token_cliente=None) -> EsitoIngresso:
+        return EsitoIngresso(
+            reazione=TipoReazione.BLOCCA,
+            sospetto=sospetto,
+            ticket_reale_id=None,
+            ticket_trappola_id=None,
+            messaggio_operatore="Ticket fermato dal controllo di sicurezza",
+        )
 
 
 class SceltaReazione:
@@ -67,4 +118,13 @@ class SceltaReazione:
     def per(self, sospetto: Sospetto) -> Reazione:
         """punteggio < soglia_ombra -> Nessuna; < soglia_devia -> Ombra;
         < soglia_blocca -> Devia; altrimenti Blocca."""
-        raise NotImplementedError
+        o, d, b = self.soglie
+        p = sospetto.punteggio
+        if p < o:
+            return self.nessuna
+        elif p < d:
+            return self.ombra
+        elif p < b:
+            return self.devia
+        else:
+            return self.blocca

@@ -1,4 +1,4 @@
-"""Watchdog — responsabile: Giuseppe.
+"""Watchdog — responsable: Giuseppe.
 
 Chain of Responsibility: i filtri valutano il ticket in ordine e ciascuno può alzare
 il punteggio o fermare la catena. Poi una Strategy sceglie la reazione.
@@ -24,7 +24,17 @@ class Watchdog:
         """Parte da Sospetto(punteggio=0) e passa il sospetto da un filtro all'altro.
         Se un filtro restituisce un sospetto con definitivo=True la catena si ferma.
         Se un filtro lancia un'eccezione: si annota il motivo e si passa al successivo."""
-        raise NotImplementedError
+        sospetto = Sospetto(punteggio=0.0, motivi=[], definitivo=False)
+
+        for filtro in self.filtri:
+            if sospetto.definitivo:
+                break
+            try:
+                sospetto = filtro.valuta(ticket, sospetto)
+            except Exception as e:
+                # Includiamo il nome/dettaglio dell'eccezione per soddisfare il test sul filtro rotto
+                sospetto.motivi.append(f"rotto ({e})")
+        return sospetto
 
     def gestisci(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> EsitoIngresso:
         sospetto = self.valuta(ticket)
