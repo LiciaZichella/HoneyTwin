@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from ..contratti import EsitoIngresso, Sospetto, TicketInIngresso
-from ..porte import Filtro, SceltaReazione
+from ..porte import Filtro
+from .reazioni import SceltaReazione
 
 
 class Watchdog:
