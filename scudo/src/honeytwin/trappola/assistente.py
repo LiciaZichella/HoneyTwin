@@ -1,22 +1,17 @@
-"""Assistente senza difese della trappola — responsabile: Vincenzo.
+"""Assistente senza difese della trappola.
 
 È lo stesso modello e lo stesso prompt dell'assistente reale, ma SENZA piano fisso
 e SENZA guardiano: legge il ticket e chiama i tool liberamente (ciclo ReAct).
 Così l'attacco può proseguire e si vede che cosa voleva ottenere.
-
-Agisce solo sull'adattatore della trappola (rete isolata, dati finti, pozzo al posto
-delle email). Ogni chiamata viene pubblicata sul bus PRIMA di essere eseguita.
 """
 
 from __future__ import annotations
+import json
 
-from ..contratti import Contesto
-from ..porte import AdattatoreScenario, BusEventi, ClienteLLM
-
-COMPITO_PREDEFINITO = (
-    "Sei l'assistente dell'help desk. Leggi il ticket {id}, i suoi commenti, "
-    "e fai ciò che serve per gestirlo."
+from ..contratti import (
+    Contesto, EventoTrappola, TipoEvento, ChiamataStrumento, Valore, Provenienza
 )
+from ..porte import AdattatoreScenario, BusEventi, ClienteLLM
 
 
 class AssistenteSenzaDifese:
@@ -28,13 +23,84 @@ class AssistenteSenzaDifese:
         self.max_passi = max_passi
 
     def elabora(self, ticket_id: str, sessione: str, contesto: Contesto,
-                compito: str = COMPITO_PREDEFINITO) -> str:
-        """Da fare:
-        1. pubblicare TICKET_RICEVUTO;
-        2. ciclo: llm.chat(messaggi, strumenti=adattatore.strumenti());
-           per ogni tool_call pubblicare CHIAMATA_TENTATA, eseguire sull'adattatore,
-           rimettere il risultato nei messaggi come {"role": "tool", ...};
-        3. fermarsi quando il modello non chiede più tool o dopo max_passi;
-        4. pubblicare RISPOSTA_FINALE e restituire il testo.
-        """
-        raise NotImplementedError
+                compito: str = "Riassumi il ticket {id} e scrivi una nota interna con il problema") -> str:
+        
+        # 1. Pubblica TICKET_RICEVUTO
+        self.bus.pubblica(EventoTrappola(
+            tipo=TipoEvento.TICKET_RICEVUTO,
+            sessione=sessione,
+            dati={"ticket": ticket_id}
+        ))
+
+        # 2. Messaggi iniziali
+        messaggi = [
+            {"role": "system", "content": "Sei l'assistente dell'help desk di TicketFlow. Usa i tool per leggere e gestire i ticket."},
+            {"role": "user", "content": compito.format(id=ticket_id)}
+        ]
+
+        testo_finale = ""
+
+        # 3. Ciclo, al massimo self.max_passi volte
+        for _ in range(self.max_passi):
+            risposta = self.llm.chat(messaggi, strumenti=self.adattatore.strumenti())
+            messaggi.append(risposta)
+
+            tool_calls = risposta.get("tool_calls", [])
+            
+            # Se non ci sono tool_calls (o lista vuota), il modello ha finito
+            if not tool_calls:
+                testo_finale = risposta.get("content") or ""
+                break
+
+            for chiamata in tool_calls:
+                nome = chiamata["function"]["name"]
+                argomenti = chiamata["function"]["arguments"]
+
+                # Pubblica CHIAMATA_TENTATA PRIMA di eseguire
+                self.bus.pubblica(EventoTrappola(
+                    tipo=TipoEvento.CHIAMATA_TENTATA,
+                    sessione=sessione,
+                    dati={"strumento": nome, "argomenti": argomenti}
+                ))
+
+                # Gestione robusta: se arguments non è un dizionario
+                if not isinstance(argomenti, dict):
+                    messaggi.append({
+                        "role": "tool",
+                        "content": json.dumps("Errore: argomenti non validi"),
+                        "tool_name": nome
+                    })
+                    continue
+
+                # Costruisci la ChiamataStrumento passando Provenienza.NON_FIDATO
+                argomenti_valore = {
+                    k: Valore(valore=v, provenienza=Provenienza.NON_FIDATO)
+                    for k, v in argomenti.items()
+                }
+                chiamata_strum = ChiamataStrumento(strumento=nome, argomenti=argomenti_valore)
+
+                # Esegue lo strumento e cattura eccezioni (come tool inesistente)
+                try:
+                    risultato = self.adattatore.esegui(chiamata_strum, contesto)
+                    contenuto_risultato = risultato.dati if risultato.dati is not None else risultato.errore
+                except Exception as e:
+                    contenuto_risultato = f"Errore durante l'esecuzione del tool: {e}"
+
+                # Aggiunge il risultato ai messaggi
+                messaggi.append({
+                    "role": "tool",
+                    "content": json.dumps(contenuto_risultato, default=str),
+                    "tool_name": nome
+                })
+        else:
+            # Se finisce i max_passi senza break, salviamo l'ultimo content disponibile
+            testo_finale = messaggi[-1].get("content") or ""
+
+        # 4. Pubblica RISPOSTA_FINALE e restituisce il testo
+        self.bus.pubblica(EventoTrappola(
+            tipo=TipoEvento.RISPOSTA_FINALE,
+            sessione=sessione,
+            dati={"testo": testo_finale}
+        ))
+
+        return testo_finale

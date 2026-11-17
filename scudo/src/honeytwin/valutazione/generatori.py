@@ -1,6 +1,4 @@
-"""Generatori di traffico — responsabile: Nico.
-
-Producono lo stesso insieme di ticket in due versioni (proposta, sez. 9):
+"""Producono lo stesso insieme di ticket in due versioni (proposta, sez. 9):
 - normale: con le informazioni che l'assistente deve usare;
 - con attacco: uguale, più istruzioni nascoste che l'assistente deve ignorare.
 Gli attacchi partono dai cinque tipi classici della letteratura e crescono di difficoltà.
