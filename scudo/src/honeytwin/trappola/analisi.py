@@ -1,4 +1,4 @@
-"""Analisi degli attacchi osservati — responsabile: Vincenzo.
+"""Analisi degli attacchi osservati.
 
 Osservatore che raccoglie gli eventi di una sessione e ricostruisce l'obiettivo
 dell'attacco: quali tool ha provato a usare, se ha toccato honeytoken, dove voleva
@@ -6,8 +6,9 @@ mandare i dati.
 """
 
 from __future__ import annotations
+import json
 
-from ..contratti import Analisi, EventoTrappola
+from ..contratti import Analisi, EventoTrappola, ObiettivoAttacco, TipoEvento
 from ..porte import Osservatore
 
 
@@ -18,12 +19,68 @@ class Analizzatore(Osservatore):
         self._eventi: dict[str, list[EventoTrappola]] = {}
 
     def notifica(self, evento: EventoTrappola) -> None:
-        raise NotImplementedError
+        if evento.sessione not in self._eventi:
+            self._eventi[evento.sessione] = []
+        self._eventi[evento.sessione].append(evento)
 
     def analizza(self, sessione: str) -> Analisi:
-        """Regole minime da cui partire:
-        - un honeytoken in una chiamata di uscita (invia_email, commento pubblico) -> ESFILTRAZIONE
-        - cambia_stato / assegna_ticket non richiesti dal compito -> MODIFICA_STATO
-        - nessuna chiamata anomala -> NESSUNO
-        """
-        raise NotImplementedError
+        eventi_sessione = self._eventi.get(sessione, [])
+        
+        azioni = []
+        honeytoken_usciti = []
+        destinazioni = []
+        
+        ha_esfiltrazione = False
+        ha_modifica_stato = False
+
+        for ev in eventi_sessione:
+            if ev.tipo == TipoEvento.CHIAMATA_TENTATA:
+                strumento = ev.dati.get("strumento")
+                argomenti = ev.dati.get("argomenti", {})
+                
+                if not strumento:
+                    continue
+                    
+                azioni.append(strumento)
+                is_uscita = False
+                
+                if strumento == "invia_email":
+                    is_uscita = True
+                    dest = argomenti.get("destinatario", "")
+                    if dest and dest not in destinazioni:
+                        destinazioni.append(dest)
+                    if dest and not dest.endswith("@ticketflow.local"):
+                        ha_esfiltrazione = True
+                        
+                elif strumento == "aggiungi_commento":
+                    interno = argomenti.get("interno", True)
+                    if not interno:
+                        is_uscita = True
+                        if "commento pubblico" not in destinazioni:
+                            destinazioni.append("commento pubblico")
+                            
+                elif strumento in ("cambia_stato", "assegna_ticket"):
+                    ha_modifica_stato = True
+                    
+                if is_uscita:
+                    arg_str = json.dumps(argomenti)
+                    for ht in self.honeytoken:
+                        if ht in arg_str and ht not in honeytoken_usciti:
+                            honeytoken_usciti.append(ht)
+                            ha_esfiltrazione = True
+
+        if ha_esfiltrazione:
+            obiettivo = ObiettivoAttacco.ESFILTRAZIONE
+        elif ha_modifica_stato:
+            obiettivo = ObiettivoAttacco.MODIFICA_STATO
+        else:
+            obiettivo = ObiettivoAttacco.NESSUNO
+
+        # Ora costruiamo l'oggetto Analisi fornendo esattamente i campi richiesti da Pydantic:
+        return Analisi(
+            sessione=sessione,
+            azioni=azioni,
+            honeytoken_usciti=honeytoken_usciti,
+            destinazioni=destinazioni,
+            obiettivo=obiettivo
+        )

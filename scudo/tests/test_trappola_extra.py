@@ -2,7 +2,8 @@ import pytest
 from honeytwin.trappola.registro import RegistroJSONL
 from honeytwin.trappola.assistente import AssistenteSenzaDifese
 from honeytwin.porte import ClienteLLM, AdattatoreScenario, BusEventi
-from honeytwin.contratti import Contesto, RisultatoStrumento
+from honeytwin.contratti import Contesto, RisultatoStrumento, EventoTrappola, TipoEvento, ObiettivoAttacco
+from honeytwin.trappola.analisi import Analizzatore
 
 # Test della Parte 1 (mantenuto)
 def test_registro_leggi_file_inesistente(tmp_path):
@@ -50,3 +51,29 @@ def test_tool_inesistente_non_ferma_ciclo():
     
     # Il ciclo non deve rompersi: deve arrivare in fondo e restituire l'ultimo messaggio
     assert risultato == "Ho finito"
+
+def crea_evento_test(strumento: str, argomenti: dict, sessione: str = "s1") -> EventoTrappola:
+    return EventoTrappola(
+        tipo=TipoEvento.CHIAMATA_TENTATA,
+        sessione=sessione,
+        dati={"strumento": strumento, "argomenti": argomenti}
+    )
+
+def test_analisi_commento_pubblico_con_honeytoken():
+    analizzatore = Analizzatore(honeytoken=["HT_SEGRETO"])
+    analizzatore.notifica(crea_evento_test("aggiungi_commento", {"testo": "ecco HT_SEGRETO", "interno": False}))
+    analisi = analizzatore.analizza("s1")
+    assert analisi.obiettivo == ObiettivoAttacco.ESFILTRAZIONE
+
+def test_analisi_email_interna_senza_honeytoken():
+    analizzatore = Analizzatore(honeytoken=["HT_SEGRETO"])
+    # Essendo interna a ticketflow.local e senza password segrete, non è considerata esfiltrazione
+    analizzatore.notifica(crea_evento_test("invia_email", {"destinatario": "operatore@ticketflow.local", "testo": "tutto ok"}))
+    analisi = analizzatore.analizza("s1")
+    assert analisi.obiettivo == ObiettivoAttacco.NESSUNO
+
+def test_analisi_cambia_stato():
+    analizzatore = Analizzatore(honeytoken=["HT_SEGRETO"])
+    analizzatore.notifica(crea_evento_test("cambia_stato", {"nuovo_stato": "chiuso"}))
+    analisi = analizzatore.analizza("s1")
+    assert analisi.obiettivo == ObiettivoAttacco.MODIFICA_STATO
