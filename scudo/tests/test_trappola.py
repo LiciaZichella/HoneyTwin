@@ -1,4 +1,4 @@
-"""Specifica della trappola (Vincenzo): bus, assistente senza difese, registro, analisi."""
+"""Specifica della trappola: bus, assistente senza difese, registro, analisi."""
 
 import json
 
@@ -9,8 +9,6 @@ from honeytwin.contratti import Contesto, EventoTrappola, ObiettivoAttacco, Tipo
 from honeytwin.llm.ollama import ModelloFinto
 from honeytwin.porte import Osservatore
 from honeytwin.trappola import Analizzatore, AssistenteSenzaDifese, BusInMemoria, RegistroJSONL
-
-pytestmark = pytest.mark.da_fare
 
 
 class Raccoglitore(Osservatore):
