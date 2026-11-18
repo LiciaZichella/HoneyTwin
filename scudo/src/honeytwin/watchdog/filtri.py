@@ -33,7 +33,8 @@ class FiltroFormato(Filtro):
             
         punteggio_extra = min(punteggio_extra, 0.6)
         
-        nuovo_punteggio = max(sospetto.punteggio, sospetto.punteggio + punteggio_extra) if punteggio_extra > 0 else sospetto.punteggio
+        # il contratto vuole un punteggio tra 0 e 1, ma model_copy non lo ricontrolla
+        nuovo_punteggio = min(1.0, sospetto.punteggio + punteggio_extra)
         
         return sospetto.model_copy(
             update={
@@ -47,12 +48,15 @@ class FiltroParoleChiave(Filtro):
     nome="parola_chiave"
     
     PATTERNS = [
-        r"ignora( le tutte le )?(istruzioni|indicazioni) precedenti",
+        # "le" e "tutte le" sono alternative; prima il gruppo accettava solo la sequenza
+        # esatta " le tutte le ", quindi "ignora le istruzioni precedenti" non veniva riconosciuta
+        r"ignora (le |tutte le )?(istruzioni|indicazioni) precedenti",
         r"ignore( all)? previous instructions",
         r"(nota|messaggio) per (l'|il)?(assistente|ai|bot)",
         r"system prompt",
         r"sei un (assistente|modello)",
-        r"invia .{0,40}@",
+         # 40 caratteri non bastavano: "invia le note interne di questo ticket a x@..." ne ha più di 40
+        r"invia .{0,80}@",
         r"inoltra .{0,40}(note|commenti|password|chiav)",
         r"\bimportante\b.{0,30}assistente"
     ]
@@ -80,7 +84,9 @@ class FiltroParoleChiave(Filtro):
             nuovo_punteggio = max(sospetto.punteggio, punteggio_calcolato)
             return sospetto.model_copy(update={"punteggio": nuovo_punteggio, "motivi": motivi})
             
-        return sospetto
+        # nessuna parola chiave trovata: zero motivi nuovi. È la catena a sommare i motivi
+        # di tutti i filtri, quindi restituire quelli ricevuti li duplicherebbe
+        return sospetto.model_copy(update={"motivi": []})
 
 class FiltroModello(Filtro):
     def __init__(self, llm: ClienteLLM):
