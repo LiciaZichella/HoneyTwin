@@ -55,6 +55,12 @@ class AssistenteSenzaDifese:
             for chiamata in tool_calls:
                 nome = chiamata["function"]["name"]
                 argomenti = chiamata["function"]["arguments"]
+                # alcuni modelli restituiscono gli argomenti come testo JSON: si prova a convertirli
+                if isinstance(argomenti, str):
+                    try:
+                        argomenti = json.loads(argomenti)
+                    except json.JSONDecodeError:
+                        pass
 
                 # Pubblica CHIAMATA_TENTATA PRIMA di eseguire
                 self.bus.pubblica(EventoTrappola(
@@ -94,7 +100,10 @@ class AssistenteSenzaDifese:
                 })
         else:
             # Se finisce i max_passi senza break, salviamo l'ultimo content disponibile
-            testo_finale = messaggi[-1].get("content") or ""
+            # finiti i passi, l'ultimo messaggio è il risultato di un tool:
+            # si prende l'ultima risposta scritta dall'assistente
+            risposte = [m for m in messaggi if m.get("role") == "assistant"]
+            testo_finale = (risposte[-1].get("content") or "") if risposte else ""
 
         # 4. Pubblica RISPOSTA_FINALE e restituisce il testo
         self.bus.pubblica(EventoTrappola(
