@@ -86,8 +86,15 @@ class Devia(Reazione):
         sospetto: Sospetto,
         token_cliente: str | None = None,
     ) -> EsitoIngresso:
-        id_trappola = self.trappola.crea_ticket(ticket, token_cliente=None)
-        self.avvia_trappola(id_trappola)
+        # se la trappola non risponde, il ticket NON entra nel sistema reale (è sospetto):
+        # si annota l'errore e il cliente vede comunque "in verifica", invece di un errore 500
+        id_trappola: str | None = None
+        try:
+            id_trappola = self.trappola.crea_ticket(ticket, token_cliente=None)
+            self.avvia_trappola(id_trappola)
+        except Exception as e:
+            id_trappola = None
+            sospetto = sospetto.model_copy(update={"motivi": sospetto.motivi + [f"errore avvio trappola: {e}"]})
         return EsitoIngresso(
             reazione=TipoReazione.DEVIA,
             sospetto=sospetto,
