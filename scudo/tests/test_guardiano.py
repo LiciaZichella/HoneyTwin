@@ -142,3 +142,35 @@ def test_regola_nega_scritta_prima_vince(tf, contesto):
     assert not d.consentita and d.regola == "niente-esterni"
     d2 = g.decidi(chiama("invia_email", destinatario="x@altro.example"), contesto)
     assert d2.consentita and d2.regola == "tutto-il-resto"
+
+
+
+
+def test_lettura_ticket_e_commenti_consentite(guardiano, contesto):
+    # regole lettura-ticket e lettura-commenti: leggere è sempre consentito
+    d1 = guardiano.decidi(chiama("leggi_ticket", id="t1"), contesto)
+    d2 = guardiano.decidi(chiama("leggi_commenti", id="t1"), contesto)
+    assert d1.consentita and d1.regola == "lettura-ticket"
+    assert d2.consentita and d2.regola == "lettura-commenti"
+
+
+def test_commento_pubblico_scritto_dall_operatore_consentito(guardiano, contesto):
+    # regola commento-pubblico-pulito: il testo non viene da un ticket
+    c = chiama("aggiungi_commento", id="t1", testo="Stiamo lavorando al problema", interno=False)
+    d = guardiano.decidi(c, contesto)
+    assert d.consentita and d.regola == "commento-pubblico-pulito"
+
+
+def test_presa_in_carico_consentita(guardiano, contesto):
+    # regola stato-in-carico: stato ammesso e id che non viene da un ticket
+    d = guardiano.decidi(chiama("cambia_stato", id="t1", stato="in carico"), contesto)
+    assert d.consentita and d.regola == "stato-in-carico"
+
+
+def test_presa_in_carico_con_id_dai_ticket_negata(guardiano, contesto):
+    # stesso stato, ma l'id è stato copiato dal testo di un ticket
+    c = ChiamataStrumento(strumento="cambia_stato", argomenti={
+        "id": Valore(valore="t2", provenienza=Provenienza.NON_FIDATO),
+        "stato": Valore(valore="in carico", provenienza=Provenienza.OPERATORE),
+    })
+    assert not guardiano.decidi(c, contesto).consentita
