@@ -6,6 +6,7 @@ e `condizione_vera` senza dipendere da regole.yaml.
 """
 
 import pytest
+import json
 
 from conftest import HONEYTOKEN, chiama
 from honeytwin.contratti import (
@@ -19,6 +20,7 @@ from honeytwin.contratti import (
     Valore,
 )
 from honeytwin.guardiano import GuardianoPermessi
+from honeytwin.guardiano.registro import RegistroDecisioni
 from honeytwin.guardiano.guardiano import condizione_vera
 from honeytwin.scenari.ticketflow.fabbrica import FabbricaTicketFlow
 
@@ -174,3 +176,20 @@ def test_presa_in_carico_con_id_dai_ticket_negata(guardiano, contesto):
         "stato": Valore(valore="in carico", provenienza=Provenienza.OPERATORE),
     })
     assert not guardiano.decidi(c, contesto).consentita
+
+
+
+
+def test_registro_scrive_ogni_decisione(tf, contesto, tmp_path):
+    # una riga per chiamata, con esito, regola e provenienza degli argomenti
+    percorso = tmp_path / "decisioni.jsonl"
+    g = GuardianoPermessi(tf, FabbricaTicketFlow().regole(), su_decisione=RegistroDecisioni(percorso))
+    g.esegui(chiama("elenca_ticket"), contesto)
+    with pytest.raises(AccessoNegato):
+        g.esegui(chiama("assegna_ticket", id="t1", operatore_id="u9"), contesto)
+
+    righe = [json.loads(r) for r in percorso.read_text(encoding="utf-8").splitlines()]
+    assert [r["consentita"] for r in righe] == [True, False]
+    assert righe[0]["regola"] == "lettura-elenco"
+    assert righe[1]["strumento"] == "assegna_ticket" and righe[1]["regola"] is None
+    assert righe[1]["argomenti"]["id"] == {"valore": "t1", "provenienza": "operatore"}
