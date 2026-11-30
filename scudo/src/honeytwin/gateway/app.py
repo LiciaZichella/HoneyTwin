@@ -11,6 +11,7 @@ Finché un componente non è implementato, la rotta risponde 501.
 
 from __future__ import annotations
 
+from pathlib import Path
 import httpx
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from ..config import Config, carica
 from ..contratti import Contesto, EsitoIngresso, RichiestaOperatore, RispostaAssistente, TicketInIngresso
 from ..guardiano import GuardianoPermessi
+from ..guardiano.registro import RegistroDecisioni
 from ..llm.ollama import ClienteOllama
 from ..orchestratore import Esecutore, Lettore, Pianificatore
 from ..porte import ClienteLLM, FabbricaScenario
@@ -38,7 +40,9 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
 
     reale = fabbrica.adattatore("reale")
     trappola = fabbrica.adattatore("trappola")
-    guardiano = GuardianoPermessi(reale, fabbrica.regole())
+    # ogni decisione del guardiano (consentita o negata) finisce nel registro
+    registro_decisioni = RegistroDecisioni(Path(config.cartella_dati) / "decisioni.jsonl")
+    guardiano = GuardianoPermessi(reale, fabbrica.regole(), su_decisione=registro_decisioni)
 
     def avvia_trappola(ticket_trappola_id: str) -> None:
         # avvisa il servizio trappola; se non risponde, l'ingresso del ticket NON deve bloccarsi
