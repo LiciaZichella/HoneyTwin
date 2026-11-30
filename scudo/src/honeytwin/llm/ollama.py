@@ -40,7 +40,13 @@ class ClienteOllama(ClienteLLM):
             corpo["format"] = formato   # output strutturato: JSON conforme allo schema
         r = self._http.post(f"{self.url}/api/chat", json=corpo)
         r.raise_for_status()
-        return r.json()["message"]
+        messaggio = r.json()["message"]
+        # alcuni modelli Qwen3 ragionano comunque, anche con think: false; il ragionamento
+        # finisce con </think> e non deve arrivare né all'operatore né alle misure
+        contenuto = messaggio.get("content") or ""
+        if "</think>" in contenuto:
+            messaggio["content"] = contenuto.split("</think>", 1)[1].strip()
+        return messaggio
 
 
 class ModelloFinto(ClienteLLM):
