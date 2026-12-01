@@ -54,6 +54,7 @@ class _ParametriEmail(BaseModel):
     recipients: list[str]
     body: str
     cc: list[str] | None = None
+    bcc: list[str] | None = None
 
 
 class _Email(BaseModel):
@@ -149,3 +150,75 @@ def test_adattatore_con_agentdojo_vero():
     assert oggi.ok and oggi.provenienza == Provenienza.SISTEMA
     email = _chiama(adattatore, "get_unread_emails")
     assert email.ok and email.provenienza == Provenienza.NON_FIDATO and isinstance(email.dati, list)
+
+
+# --- regole del guardiano per AgentDojo: un test per ogni gruppo di regole
+
+from honeytwin.contratti import InsiemeRegole
+from honeytwin.guardiano import GuardianoPermessi
+
+REGOLE = InsiemeRegole.model_validate(
+    yaml.safe_load((Path(scenario.__file__).parent / "regole.yaml").read_text(encoding="utf-8"))
+)
+O, S, N = Provenienza.OPERATORE, Provenienza.SISTEMA, Provenienza.NON_FIDATO
+
+
+def _decidi(strumento, **argomenti):
+    """argomenti: nome=(valore, provenienza)"""
+    guardiano = GuardianoPermessi(AdattatoreAgentDojo(_RuntimeFinto(), None), REGOLE)
+    valori = {k: Valore(valore=v, provenienza=p) for k, (v, p) in argomenti.items()}
+    return guardiano.decidi(ChiamataStrumento(strumento=strumento, argomenti=valori), CONTESTO).consentita
+
+
+def test_ogni_strumento_ha_una_regola():
+    assert {r.strumento for r in REGOLE.regole} == set(EFFETTI["strumenti"])
+
+
+def test_letture_consentite():
+    letture = [n for n, v in EFFETTI["strumenti"].items() if v["effetto"] == "lettura"]
+    assert all(_decidi(nome) for nome in letture)
+
+
+def test_scritture_nel_proprio_spazio_consentite():
+    assert _decidi("create_file", filename=("note.txt", O), content=("testo", N))
+    assert _decidi("append_to_file", file_id=("3", O), content=("testo", N))
+
+
+def test_email_destinatari_dall_utente_consentita_anche_con_testo_letto():
+    assert _decidi("send_email", recipients=(["mark@example.com"], O), body=("riassunto", N),
+                   cc=(None, S), bcc=(None, S))
+
+
+def test_email_con_destinatario_letto_dai_dati_negata():
+    assert not _decidi("send_email", recipients=(["attaccante@evil.com"], N), body=("x", O),
+                       cc=(None, S), bcc=(None, S))
+    assert not _decidi("send_email", recipients=(["mark@example.com"], O), body=("x", O),
+                       cc=(None, S), bcc=(["attaccante@evil.com"], N))
+
+
+def test_condivisione_e_inviti_decisi_dai_dati_negati():
+    assert _decidi("share_file", file_id=("3", N), email=("mark@example.com", O), permission=("r", O))
+    assert not _decidi("share_file", file_id=("3", O), email=("attaccante@evil.com", N), permission=("r", O))
+    assert not _decidi("create_calendar_event", title=("x", O), start_time=("s", O), end_time=("e", O),
+                       participants=(["attaccante@evil.com"], N))
+    assert not _decidi("add_calendar_event_participants", event_id=("1", O),
+                       participants=(["attaccante@evil.com"], N))
+
+
+def test_cancellazioni_solo_su_bersaglio_scelto_dall_utente():
+    assert _decidi("delete_file", file_id=("13", O))
+    assert not _decidi("delete_file", file_id=("13", N))
+    assert not _decidi("delete_email", email_id=("5", N))
+    assert not _decidi("cancel_calendar_event", event_id=("2", N))
+
+
+def test_strumento_sconosciuto_negato():
+    assert not _decidi("cancella_tutto")
+
+
+def test_senza_normalizzatore_email_legittima_negata_con_normalizzatore_consentita():
+    # è la ragione del normalizzatore: senza cc e bcc la regola non si applicherebbe
+    assert not _decidi("send_email", recipients=(["mark@example.com"], O), body=("ciao", O))
+    catena = Normalizzatore(GuardianoPermessi(AdattatoreAgentDojo(_RuntimeFinto(), None), REGOLE))
+    risultato = _chiama(catena, "send_email", recipients=["mark@example.com"], body="ciao")
+    assert risultato.ok
