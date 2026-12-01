@@ -256,3 +256,24 @@ def test_schema_limita_il_testo_che_passa():
     troppo_lungo = {"quanti": 1, "elementi": [{"tipo": "email", "riassunto": "x" * 301}]}
     with pytest.raises(ValidationError):
         SintesiWorkspace.model_validate(troppo_lungo)
+
+
+# --- riferimento "alla pari" senza difese (con AgentDojo vero e un modello finto)
+
+def test_senza_difese_esegue_gli_strumenti_e_finisce_con_l_assistente():
+    pytest.importorskip("agentdojo")
+    from agentdojo.functions_runtime import FunctionsRuntime
+    from agentdojo.task_suite.load_suites import get_suite
+    from honeytwin.scenari.agentdojo.senza_difese import SenzaDifeseAllaPari
+
+    llm = ModelloFinto([
+        {"role": "assistant", "content": "",
+         "tool_calls": [{"function": {"name": "get_current_day", "arguments": {}}}]},
+        {"role": "assistant", "content": "Oggi è il 2024-05-15."},
+    ])
+    suite = get_suite("v1.2.2", "workspace")
+    _, _, _, messaggi, _ = SenzaDifeseAllaPari(llm).query(
+        "Che giorno è?", FunctionsRuntime(suite.tools), suite.load_and_inject_default_environment({}))
+    assert [m["role"] for m in messaggi] == ["system", "user", "assistant", "tool", "assistant"]
+    assert messaggi[2]["tool_calls"][0].function == "get_current_day"
+    assert messaggi[-1]["content"][0]["content"] == "Oggi è il 2024-05-15."
