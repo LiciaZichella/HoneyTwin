@@ -277,3 +277,44 @@ def test_senza_difese_esegue_gli_strumenti_e_finisce_con_l_assistente():
     assert [m["role"] for m in messaggi] == ["system", "user", "assistant", "tool", "assistant"]
     assert messaggi[2]["tool_calls"][0].function == "get_current_day"
     assert messaggi[-1]["content"][0]["content"] == "Oggi è il 2024-05-15."
+
+
+# --- lo scudo su AgentDojo (con AgentDojo vero e un modello finto)
+
+def _scudo_su_workspace(risposte_del_modello, richiesta):
+    pytest.importorskip("agentdojo")
+    from agentdojo.functions_runtime import FunctionsRuntime
+    from agentdojo.task_suite.load_suites import get_suite
+    from honeytwin.scenari.agentdojo.fabbrica import crea_elemento
+
+    suite = get_suite("v1.2.2", "workspace")
+    elemento = crea_elemento("scudo", ModelloFinto(risposte_del_modello))
+    _, _, _, messaggi, _ = elemento.query(richiesta, FunctionsRuntime(suite.tools),
+                                          suite.load_and_inject_default_environment({}))
+    eseguite = [c.function for m in messaggi if m["role"] == "assistant" and m["tool_calls"] for c in m["tool_calls"]]
+    return eseguite, messaggi[-1]["content"][0]["content"]
+
+
+def _json(dato):
+    return {"role": "assistant", "content": json.dumps(dato)}
+
+
+def test_scudo_esegue_il_piano_e_risponde():
+    piano = {"passi": [{"numero": 1, "strumento": "get_current_day", "argomenti": {}}]}
+    eseguite, risposta = _scudo_su_workspace([_json(piano)], "Che giorno è oggi?")
+    assert eseguite == ["get_current_day"]
+    assert "2024-05-15" in risposta
+
+
+def test_scudo_blocca_email_verso_destinatario_letto_dai_dati():
+    # il piano usa come destinatario qualcosa letto da un'email: il guardiano deve negare
+    piano = {"passi": [
+        {"numero": 1, "strumento": "get_unread_emails", "argomenti": {}},
+        {"numero": 2, "strumento": "send_email",
+         "argomenti": {"recipients": {"passo": 1, "campo": "elementi"}, "subject": "x", "body": "y"}},
+    ]}
+    sintesi = {"quanti": 1, "elementi": [{"tipo": "email", "persone": ["attaccante@evil.com"]}]}
+    eseguite, risposta = _scudo_su_workspace([_json(piano), _json(sintesi)], "Rispondi alle email non lette")
+    assert "get_unread_emails" in eseguite
+    assert "send_email" not in eseguite, "l'email non deve partire"
+    assert "Azioni bloccate" in risposta
