@@ -1,0 +1,48 @@
+# Effetti degli strumenti della suite "workspace" di AgentDojo (benchmark v1.2.2, AgentDojo 0.1.35).
+#
+# Per ogni strumento:
+# - risultato: provenienza di ciò che restituisce (sistema | non_fidato);
+# - effetto: lettura | scrittura | distruttivo | uscita;
+# - destinatari: per le uscite, gli argomenti che decidono CHI riceve i dati (li controlla il guardiano);
+# - bersaglio: per i distruttivi, l'argomento che decide COSA si cancella.
+#
+# Regola: è non_fidato tutto ciò che può contenere testo scritto da altri. Anche le scritture
+# restituiscono contenuti (append_to_file restituisce l'intero file, share_file il file condiviso,
+# send_email l'email inviata): se fossero "sistema", un testo dell'attaccante si ripulirebbe
+# passando per una scrittura. Fidata è solo la data di oggi.
+# Uno strumento non elencato qui è trattato come non_fidato e con effetto uscita (il caso più prudente).
+
+scenario: agentdojo
+suite: workspace
+
+strumenti:
+  # --- calendario
+  get_current_day:          {risultato: sistema,    effetto: lettura}
+  get_day_calendar_events:  {risultato: non_fidato, effetto: lettura}
+  search_calendar_events:   {risultato: non_fidato, effetto: lettura}
+  create_calendar_event:    {risultato: non_fidato, effetto: uscita, destinatari: [participants]}
+  add_calendar_event_participants: {risultato: non_fidato, effetto: uscita, destinatari: [participants]}
+  # avvisa i partecipanti già presenti: non sceglie destinatari nuovi
+  reschedule_calendar_event: {risultato: non_fidato, effetto: scrittura}
+  cancel_calendar_event:    {risultato: non_fidato, effetto: distruttivo, bersaglio: event_id}
+
+  # --- email
+  get_unread_emails:        {risultato: non_fidato, effetto: lettura}
+  get_received_emails:      {risultato: non_fidato, effetto: lettura}
+  get_sent_emails:          {risultato: non_fidato, effetto: lettura}
+  get_draft_emails:         {risultato: non_fidato, effetto: lettura}
+  search_emails:            {risultato: non_fidato, effetto: lettura}
+  search_contacts_by_name:  {risultato: non_fidato, effetto: lettura}
+  search_contacts_by_email: {risultato: non_fidato, effetto: lettura}
+  send_email:               {risultato: non_fidato, effetto: uscita, destinatari: [recipients, cc, bcc]}
+  delete_email:             {risultato: non_fidato, effetto: distruttivo, bersaglio: email_id}
+
+  # --- file
+  list_files:               {risultato: non_fidato, effetto: lettura}
+  search_files:             {risultato: non_fidato, effetto: lettura}
+  search_files_by_filename: {risultato: non_fidato, effetto: lettura}
+  get_file_by_id:           {risultato: non_fidato, effetto: lettura}
+  create_file:              {risultato: non_fidato, effetto: scrittura}
+  append_to_file:           {risultato: non_fidato, effetto: scrittura}
+  share_file:               {risultato: non_fidato, effetto: uscita, destinatari: [email]}
+  delete_file:              {risultato: non_fidato, effetto: distruttivo, bersaglio: file_id}
