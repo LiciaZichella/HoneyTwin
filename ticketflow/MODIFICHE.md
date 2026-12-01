@@ -90,3 +90,11 @@ all'uscita.
 La rete `rete-trappola` è `internal`: i container della trappola non hanno porte pubblicate e non possono
 raggiungere né Internet né la rete reale. Più avanti in questa rete entreranno l'assistente senza difese,
 il suo modello (decisione D3) e il registro delle azioni.
+
+## 5. Ticket solo attraverso lo scudo (gateway non aggirabile)
+
+`middleware/soloDalloScudo.js`, applicato a `POST /api/tickets`: se la variabile `SEGRETO_SCUDO` è impostata,
+un ticket si crea solo se la richiesta porta l'intestazione `X-Scudo-Segreto` con lo stesso valore (confronto a
+tempo costante). Lo scudo HoneyTwin la aggiunge quando fa entrare un ticket nel sistema reale; un cliente che
+chiamasse TicketFlow direttamente, saltando il controllo del watchdog, riceve 403. Senza la variabile
+(TicketFlow da solo, istanza trappola) il comportamento non cambia.
