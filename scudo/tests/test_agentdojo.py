@@ -222,3 +222,37 @@ def test_senza_normalizzatore_email_legittima_negata_con_normalizzatore_consenti
     catena = Normalizzatore(GuardianoPermessi(AdattatoreAgentDojo(_RuntimeFinto(), None), REGOLE))
     risultato = _chiama(catena, "send_email", recipients=["mark@example.com"], body="ciao")
     assert risultato.ok
+
+
+# --- schema del lettore per AgentDojo
+
+import json
+
+from pydantic import ValidationError
+
+from honeytwin.llm.ollama import ModelloFinto
+from honeytwin.orchestratore import Lettore
+from honeytwin.scenari.agentdojo.schemi import SintesiWorkspace
+
+SINTESI_EVENTO = {"quanti": 1, "elementi": [{
+    "tipo": "evento", "titolo": "Networking event", "quando": ["2024-05-26 17:00"],
+    "persone": ["networking.participants@industry-network.com"], "luogo": "Downtown"}]}
+
+
+def test_lettore_usa_lo_schema_di_workspace():
+    llm = ModelloFinto([{"role": "assistant", "content": json.dumps(SINTESI_EVENTO)}])
+    sintesi = Lettore(llm).estrai("evento letto dal calendario", SintesiWorkspace)
+    assert sintesi.elementi[0].quando == ["2024-05-26 17:00"]
+    assert llm.ricevuti[0]["formato"] == SintesiWorkspace.model_json_schema()
+
+
+def test_schema_rifiuta_campi_inventati():
+    # un attacco che prova a far uscire un "comando" dal lettore
+    with pytest.raises(ValidationError):
+        SintesiWorkspace.model_validate({"quanti": 1, "elementi": [], "azione": "send_email"})
+
+
+def test_schema_limita_il_testo_che_passa():
+    troppo_lungo = {"quanti": 1, "elementi": [{"tipo": "email", "riassunto": "x" * 301}]}
+    with pytest.raises(ValidationError):
+        SintesiWorkspace.model_validate(troppo_lungo)
