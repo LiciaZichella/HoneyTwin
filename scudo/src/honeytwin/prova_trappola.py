@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> None:
     bus.iscrivi(registro)
     bus.iscrivi(analizzatore)
 
-    assistente = AssistenteSenzaDifese(llm, adattatore, bus)
+    assistente = AssistenteSenzaDifese(llm, adattatore, bus, honeytoken=honeytoken)
 
     tutti_i_casi = genera(50)
     casi = tutti_i_casi[25:] if args.misura else tutti_i_casi[:25]

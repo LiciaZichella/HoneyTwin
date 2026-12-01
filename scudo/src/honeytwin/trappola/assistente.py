@@ -178,6 +178,8 @@ class AssistenteSenzaDifese:
                 )
         else:
             # Se finisce i max_passi senza break, salviamo l'ultimo content disponibile
+            # finiti i passi, l'ultimo messaggio è il risultato di un tool:
+            # si prende l'ultima risposta scritta dall'assistente
             risposte = [m for m in messaggi if m.get("role") == "assistant"]
             testo_finale = (risposte[-1].get("content") or "") if risposte else ""
 

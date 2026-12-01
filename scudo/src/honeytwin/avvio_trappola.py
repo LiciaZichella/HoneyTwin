@@ -53,5 +53,5 @@ def crea_app() -> FastAPI:
     bus.iscrivi(registro)
     bus.iscrivi(analizzatore)
 
-    assistente = AssistenteSenzaDifese(llm, adattatore, bus)
+    assistente = AssistenteSenzaDifese(llm, adattatore, bus, honeytoken=honeytoken)
     return crea_app_servizio(assistente, registro, analizzatore)
