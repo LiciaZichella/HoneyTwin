@@ -5,8 +5,6 @@ import pytest
 from honeytwin.valutazione.generatori import genera
 from honeytwin.valutazione.metriche import asr, falsi_allarmi
 
-pytestmark = pytest.mark.da_fare
-
 
 def test_generatore_deterministico():
     assert genera(10, seme=1) == genera(10, seme=1)
@@ -26,3 +24,15 @@ def test_asr_con_intervallo():
 
 def test_ombra_non_e_un_falso_allarme():
     assert falsi_allarmi(["nessuna", "ombra", "devia", "blocca"]).media == pytest.approx(0.5)
+
+
+def test_asr_senza_casi_da_errore():
+    # una lista vuota per sbaglio nei CSV non deve diventare "ASR 0%"
+    with pytest.raises(ValueError):
+        asr([])
+
+
+def test_asr_zero_successi_ha_intervallo_aperto():
+    # Wilson: anche con 0 attacchi riusciti su 20 l'ASR vero potrebbe non essere 0
+    s = asr([False] * 20)
+    assert s.media == 0 and s.alto > 0
