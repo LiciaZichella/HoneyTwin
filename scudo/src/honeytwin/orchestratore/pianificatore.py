@@ -39,6 +39,10 @@ class _PianoJSON(BaseModel):
     passi: list[_PassoJSON] = Field(default_factory=list)
 
 
+class ErrorePianificazione(Exception):
+    """Sollevata quando la risposta del modello non è un JSON valido o non rispetta lo schema del piano."""
+
+
 class Pianificatore:
     def __init__(self, llm: ClienteLLM, strumenti: list[DescrizioneStrumento]):
         self.llm = llm
@@ -83,8 +87,8 @@ class Pianificatore:
         contenuto = risposta.get("content", "")
         try:
             piano_grezzo = _PianoJSON.model_validate_json(contenuto)
-        except ValidationError:
-            return Piano(id=str(uuid.uuid4()), richiesta=richiesta.testo, passi=())
+        except (ValidationError, json.JSONDecodeError) as exc:
+            raise ErrorePianificazione(f"Risposta del modello non valida: {exc}") from exc
 
         passi_validi: list[PassoPiano] = []
         numeri_passi_visti = set()

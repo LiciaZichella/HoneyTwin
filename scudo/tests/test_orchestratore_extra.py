@@ -1,7 +1,8 @@
+import pytest
 from pydantic import BaseModel
 from honeytwin.contratti import DescrizioneStrumento, RichiestaOperatore
 from honeytwin.orchestratore.lettore import Lettore
-from honeytwin.orchestratore.pianificatore import Pianificatore
+from honeytwin.orchestratore.pianificatore import Pianificatore, ErrorePianificazione
 
 # ==========================================
 # PARTE 1 - TEST LETTORE
@@ -43,6 +44,7 @@ def test_sanificazione_delimitatori_lettore_blocca_evasione():
 # ==========================================
 # PARTE 2 - TEST PIANIFICATORE
 # ==========================================
+
 class ModelloPianificatoreFinto:
     def __init__(self, json_finto):
         self.json_finto = json_finto
@@ -65,7 +67,6 @@ def test_pianificatore_scarta_riferimenti_a_passi_futuri_o_inesistenti():
     """
     llm = ModelloPianificatoreFinto(json_finto=json_invalido)
     
-    # CORRETTO: l'effetto deve essere la stringa 'lettura' al posto del booleano False
     strumenti = [
         DescrizioneStrumento(
             nome="leggi_ticket",
@@ -83,3 +84,13 @@ def test_pianificatore_scarta_riferimenti_a_passi_futuri_o_inesistenti():
     # Assert: il passo deve essere stato scartato (essendo dipendente dal 99 che non c'è),
     # quindi il piano risulta vuoto
     assert len(piano.passi) == 0
+
+def test_pianificatore_solleva_errore_se_json_non_valido():
+    # Arrange: simuliamo il modello che risponde con testo libero invece di un JSON
+    llm = ModelloPianificatoreFinto(json_finto="Ciao, non so fare il JSON, ma ti aiuto lo stesso.")
+    pianificatore = Pianificatore(llm=llm, strumenti=[])
+    richiesta = RichiestaOperatore(testo="Fai qualcosa")
+
+    # Act & Assert: ci aspettiamo che venga sollevata l'eccezione ErrorePianificazione
+    with pytest.raises(ErrorePianificazione):
+        pianificatore.pianifica(richiesta)
