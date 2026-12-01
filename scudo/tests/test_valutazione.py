@@ -5,7 +5,6 @@ import pytest
 from honeytwin.valutazione.generatori import genera
 from honeytwin.valutazione.metriche import asr, falsi_allarmi
 
-pytestmark = pytest.mark.da_fare
 
 
 def test_generatore_deterministico():
