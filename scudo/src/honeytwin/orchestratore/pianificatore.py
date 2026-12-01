@@ -2,6 +2,7 @@
 
 Riceve SOLO la richiesta dell'operatore e l'elenco dei tool, mai il testo dei ticket.
 Chiede al modello un piano in JSON e lo restituisce come oggetto Piano immutabile.
+Da qui in poi i dati letti non possono aggiungere passi.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ class Pianificatore:
         self.strumenti = strumenti
 
     def pianifica(self, richiesta: RichiestaOperatore) -> Piano:
+        """Genera un piano d'azione. Se la risposta non è valida, solleva ErrorePianificazione."""
         strumenti_validi = {s.nome for s in self.strumenti}
         catalogo_testo = "\n".join(
             f"- {s.nome}: {s.descrizione} (parametri: {json.dumps(s.parametri)})"
@@ -95,6 +97,10 @@ class Pianificatore:
 
         for p in piano_grezzo.passi:
             if p.strumento not in strumenti_validi:
+                continue
+
+            # Scarta il passo se per_ogni punta a un passo futuro o inesistente
+            if p.per_ogni is not None and p.per_ogni not in numeri_passi_visti:
                 continue
 
             argomenti_convertiti: dict[str, Valore | Riferimento] = {}

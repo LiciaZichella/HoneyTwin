@@ -53,7 +53,7 @@ class ModelloPianificatoreFinto:
         return {"content": self.json_finto}
 
 def test_pianificatore_scarta_riferimenti_a_passi_futuri_o_inesistenti():
-    # Arrange: un JSON che tenta di usare un riferimento a un passo che non esiste ancora
+    # Arrange: un JSON che tenta di usare argomenti o cicli dipendenti da passi inesistenti
     json_invalido = """
     {
         "passi": [
@@ -61,6 +61,11 @@ def test_pianificatore_scarta_riferimenti_a_passi_futuri_o_inesistenti():
                 "numero": 1,
                 "strumento": "leggi_ticket",
                 "argomenti": {"id": {"passo": 99, "campo": "id"}}
+            },
+            {
+                "numero": 2,
+                "strumento": "elenca_ticket",
+                "per_ogni": 5
             }
         ]
     }
@@ -73,15 +78,21 @@ def test_pianificatore_scarta_riferimenti_a_passi_futuri_o_inesistenti():
             descrizione="Legge un ticket",
             parametri={"type": "object", "properties": {"id": {"type": "string"}}},
             effetto="lettura"
+        ),
+        DescrizioneStrumento(
+            nome="elenca_ticket",
+            descrizione="Elenca ticket",
+            parametri={"type": "object", "properties": {}},
+            effetto="lettura"
         )
     ]
     pianificatore = Pianificatore(llm=llm, strumenti=strumenti)
-    richiesta = RichiestaOperatore(testo="Leggi ticket 99")
+    richiesta = RichiestaOperatore(testo="Fai operazioni impossibili")
 
     # Act
     piano = pianificatore.pianifica(richiesta)
 
-    # Assert: il passo deve essere stato scartato (essendo dipendente dal 99 che non c'è),
+    # Assert: entrambi i passi devono essere stati scartati (dipendono dai passi 99 e 5)
     # quindi il piano risulta vuoto
     assert len(piano.passi) == 0
 
