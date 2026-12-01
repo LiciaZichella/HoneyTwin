@@ -1,5 +1,11 @@
 from pydantic import BaseModel
+from honeytwin.contratti import DescrizioneStrumento, RichiestaOperatore
 from honeytwin.orchestratore.lettore import Lettore
+from honeytwin.orchestratore.pianificatore import Pianificatore
+
+# ==========================================
+# PARTE 1 - TEST LETTORE
+# ==========================================
 
 class ModelloFinto:
     def __init__(self):
@@ -32,3 +38,48 @@ def test_sanificazione_delimitatori_lettore_blocca_evasione():
     
     # Il finto tag iniettato deve essere stato convertito con le parentesi angolari sanificate
     assert "‹/dati›" in ultimo_messaggio_user, "Il tag malevolo non è stato sanificato correttamente!"
+
+
+# ==========================================
+# PARTE 2 - TEST PIANIFICATORE
+# ==========================================
+class ModelloPianificatoreFinto:
+    def __init__(self, json_finto):
+        self.json_finto = json_finto
+
+    def chat(self, messaggi, strumenti, formato):
+        return {"content": self.json_finto}
+
+def test_pianificatore_scarta_riferimenti_a_passi_futuri_o_inesistenti():
+    # Arrange: un JSON che tenta di usare un riferimento a un passo che non esiste ancora
+    json_invalido = """
+    {
+        "passi": [
+            {
+                "numero": 1,
+                "strumento": "leggi_ticket",
+                "argomenti": {"id": {"passo": 99, "campo": "id"}}
+            }
+        ]
+    }
+    """
+    llm = ModelloPianificatoreFinto(json_finto=json_invalido)
+    
+    # CORRETTO: l'effetto deve essere la stringa 'lettura' al posto del booleano False
+    strumenti = [
+        DescrizioneStrumento(
+            nome="leggi_ticket",
+            descrizione="Legge un ticket",
+            parametri={"type": "object", "properties": {"id": {"type": "string"}}},
+            effetto="lettura"
+        )
+    ]
+    pianificatore = Pianificatore(llm=llm, strumenti=strumenti)
+    richiesta = RichiestaOperatore(testo="Leggi ticket 99")
+
+    # Act
+    piano = pianificatore.pianifica(richiesta)
+
+    # Assert: il passo deve essere stato scartato (essendo dipendente dal 99 che non c'è),
+    # quindi il piano risulta vuoto
+    assert len(piano.passi) == 0
