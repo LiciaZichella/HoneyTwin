@@ -4,6 +4,7 @@ const router = express.Router();
 const Ticket = require("../models/ticket");
 const autentica = require("../middleware/autentica");
 const authorize = require("../middleware/authorize");
+const soloDalloScudo = require("../middleware/soloDalloScudo");
 const Comment = require("../models/comment");
 const { emettiTicket, notificaStaff, notificaUtente, STAFF, stanzaUtente } = require("../realtime");
 const ORE_SLA = { urgente: 4, alta: 8, media: 24, bassa: 72 };
@@ -35,7 +36,7 @@ router.get("/", autentica, (req, res) => {
     .catch((err) => res.status(500).json({ error: "Errore nel recupero dei ticket" }));
 });
 
-router.post("/", autentica, (req, res) => {
+router.post("/", autentica, soloDalloScudo, (req, res) => {
   const slaOre = ORE_SLA[req.body.prioritaCliente];
   if (!slaOre) {
     return res.status(400).json({ error: "Priorità non valida" }); // senza priorità valida non si può calcolare la scadenza

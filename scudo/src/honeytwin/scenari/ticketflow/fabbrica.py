@@ -24,7 +24,8 @@ class FabbricaTicketFlow(FabbricaScenario):
         c = self.config
         if istanza == "reale":
             return AdattatoreTicketFlow(c.ticketflow_reale_url, c.assistente_email,
-                                        c.assistente_password, c.pozzo_reale_url)
+                                        c.assistente_password, c.pozzo_reale_url,
+                                        segreto_scudo=c.segreto_scudo)
         if istanza == "trappola":
             # nella trappola i ticket deviati vengono aperti da un cliente finto del seed
             return AdattatoreTicketFlow(c.ticketflow_trappola_url, c.assistente_email,

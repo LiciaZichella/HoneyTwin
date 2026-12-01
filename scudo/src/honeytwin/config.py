@@ -32,6 +32,8 @@ class Config:
     # Servizio trappola dello scudo (POST /elabora) e frontend ammesso dal CORS
     trappola_url: str = os.getenv("TRAPPOLA_URL", "http://localhost:8001")
     frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    # Segreto condiviso con TicketFlow reale: se impostato, i ticket si creano solo passando dallo scudo
+    segreto_scudo: str = os.getenv("SEGRETO_SCUDO", "")    
 
     # Dove scrivere registro ed eventi
     cartella_dati: str = os.getenv("CARTELLA_DATI", "dati")

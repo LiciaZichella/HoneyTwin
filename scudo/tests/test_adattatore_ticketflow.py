@@ -93,3 +93,35 @@ def test_servizio_spento_non_fa_cadere_lo_scudo(contesto):
 def test_argomento_mancante(contesto):
     r = crea(lambda req: httpx.Response(200, json={"token": "T"})).esegui(chiama("leggi_ticket"), contesto)
     assert not r.ok and "argomento" in r.errore
+
+
+# --- segreto condiviso: lo scudo si fa riconoscere da TicketFlow quando crea un ticket
+
+from honeytwin.contratti import TicketInIngresso
+
+TICKET = TicketInIngresso(area="ordini", prodotto="Checkout", descrizione="errore 500",
+                          criteriAccettazione=["il pagamento va"], prioritaCliente="media")
+
+
+def _crea_ticket_e_leggi_intestazioni(segreto):
+    ricevute = {}
+
+    def gestore(req):
+        ricevute.update(req.headers)
+        return httpx.Response(200, json={"_id": "nuovo"})
+
+    client = httpx.Client(transport=httpx.MockTransport(gestore))
+    adattatore = AdattatoreTicketFlow("http://tf", "a@ticketflow.local", "pw", "http://pozzo",
+                                      segreto_scudo=segreto, client=client)
+    assert adattatore.crea_ticket(TICKET, token_cliente="TOKEN-CLIENTE") == "nuovo"
+    return ricevute
+
+
+def test_con_il_segreto_lo_scudo_si_fa_riconoscere():
+    intestazioni = _crea_ticket_e_leggi_intestazioni("segreto-di-prova")
+    assert intestazioni["x-scudo-segreto"] == "segreto-di-prova"
+    assert intestazioni["authorization"] == "Bearer TOKEN-CLIENTE", "il ticket resta del cliente"
+
+
+def test_senza_segreto_nessuna_intestazione():
+    assert "x-scudo-segreto" not in _crea_ticket_e_leggi_intestazioni("")

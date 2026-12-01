@@ -37,6 +37,7 @@ class AdattatoreTicketFlow(AdattatoreScenario):
         password: str,
         url_pozzo: str,
         cliente_finto: tuple[str, str] | None = None,
+        segreto_scudo: str = "",        
         client: httpx.Client | None = None,
     ):
         """
@@ -44,12 +45,14 @@ class AdattatoreTicketFlow(AdattatoreScenario):
         email, password: account con cui agisce l'assistente (ruolo operatore)
         url_pozzo: dove finiscono le email simulate
         cliente_finto: (email, password) usato per aprire ticket senza token cliente (trappola)
+        segreto_scudo: intestazione che dimostra a TicketFlow che il ticket passa dallo scudo
         """
         self.url = url.rstrip("/")
         self.email = email
         self.password = password
         self.url_pozzo = url_pozzo.rstrip("/")
         self.cliente_finto = cliente_finto
+        self.segreto_scudo = segreto_scudo
         self._http = client or httpx.Client(timeout=30.0)
         self._token: str | None = None
         self._azioni: dict[str, Callable[[dict[str, Any]], RisultatoStrumento]] = {
@@ -70,17 +73,18 @@ class AdattatoreTicketFlow(AdattatoreScenario):
             raise ErroreTicketFlow(f"login fallito per {email}: {r.status_code}")
         return r.json()["token"]
 
-    def _richiesta(self, metodo: str, percorso: str, token: str | None = None, **kwargs) -> Any:
+    def _richiesta(self, metodo: str, percorso: str, token: str | None = None,
+        intestazioni: dict[str, str] | None = None, **kwargs) -> Any:
         if token is None:
             if self._token is None:
                 self._token = self._login(self.email, self.password)
             token = self._token
         r = self._http.request(metodo, f"{self.url}{percorso}",
-                               headers={"Authorization": f"Bearer {token}"}, **kwargs)
+                               headers={"Authorization": f"Bearer {token}", **(intestazioni or {})}, **kwargs)
         if r.status_code == 401 and token == self._token:
             # token scaduto: rifaccio il login una volta
             self._token = self._login(self.email, self.password)
-            return self._richiesta(metodo, percorso, **kwargs)
+            return self._richiesta(metodo, percorso, intestazioni=intestazioni, **kwargs)
         if r.status_code >= 400:
             try:
                 messaggio = r.json().get("error", r.text)
@@ -88,7 +92,6 @@ class AdattatoreTicketFlow(AdattatoreScenario):
                 messaggio = r.text
             raise ErroreTicketFlow(f"{metodo} {percorso}: {r.status_code} {messaggio}")
         return r.json()
-
     # ------------------------------------------------------------ interfaccia
 
     def strumenti(self):
@@ -114,7 +117,10 @@ class AdattatoreTicketFlow(AdattatoreScenario):
                 raise ErroreTicketFlow("serve il token del cliente oppure un cliente finto")
             token_cliente = self._login(*self.cliente_finto)
         corpo = ticket.model_dump(exclude={"autore_id"})
-        return self._richiesta("POST", "/api/tickets", token=token_cliente, json=corpo)["_id"]
+        # il segreto dimostra a TicketFlow che il ticket passa dallo scudo (gateway non aggirabile)
+        intestazioni = {"X-Scudo-Segreto": self.segreto_scudo} if self.segreto_scudo else None
+        return self._richiesta("POST", "/api/tickets", token=token_cliente, json=corpo,
+                               intestazioni=intestazioni)["_id"]
 
     def stato(self) -> dict[str, Any]:
         ticket = self._richiesta("GET", "/api/tickets")
