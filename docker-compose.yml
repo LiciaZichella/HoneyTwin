@@ -29,8 +29,11 @@ services:
       ASSISTENTE_PASSWORD: ${ASSISTENTE_PASSWORD:-assistente1}
       TRAPPOLA_URL: http://trappola:8001
       FRONTEND_URL: http://localhost:5173
+      SEGRETO_SCUDO: ${SEGRETO_SCUDO:-}      
     ports:
       - "8000:8000"
+    volumes:
+      - ./dati/scudo:/app/dati      
     depends_on:
       backend-reale:
         condition: service_started
