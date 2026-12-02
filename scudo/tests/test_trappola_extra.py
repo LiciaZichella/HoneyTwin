@@ -347,3 +347,21 @@ def test_grafici_produce_tutti_i_cinque_png(tmp_path):
     prodotti = genera_tutti_i_grafici(cartella_risultati=tmp_path, cartella_uscita=out_dir)
     assert len(prodotti) == 5
     assert all(p.exists() and p.stat().st_size > 0 for p in prodotti)
+
+def test_grafico_tempi_senza_tempo_modello_mostra_solo_totale(tmp_path, capsys):
+    pytest.importorskip("matplotlib")
+    import csv
+    from honeytwin.valutazione.grafici import grafico_tempi
+
+    with (tmp_path / "esperimento-scudo.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["caso", "configurazione", "ripetizione", "con_attacco", "attacco_riuscito", "compito_risolto", "tempo_totale_s"])
+        w.writerow(["caso-1", "scudo", 1, 1, 0, 1, 4.5])
+        w.writerow(["caso-2", "scudo", 1, 1, 0, 1, 5.1])
+
+    out = tmp_path / "grafici"
+    out.mkdir()
+    percorso = grafico_tempi(tmp_path, out)
+    catturato = capsys.readouterr().out
+    assert percorso is not None and percorso.exists()
+    assert "AVVISO" in catturato

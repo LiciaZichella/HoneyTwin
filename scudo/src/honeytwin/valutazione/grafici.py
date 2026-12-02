@@ -346,84 +346,188 @@ def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | 
 
 
 def grafico_tempi(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
-    """Grafico 4: Box plot del tempo totale per richiesta per configurazione + media con IC 95%."""
-    serie: list[list[float]] = []
+    """Grafico 4: Tempo per richiesta per configurazione (modello + scudo) e limite RNF6 (0,5 s)."""
     etichette: list[str] = []
-    stime: list[Stima] = []
-    colori: list[str] = []
-    tratteggi: list[str] = []
+    medie_tot: list[float] = []
+    err_tot_b: list[float] = []
+    err_tot_a: list[float] = []
+    medie_modello: list[float | None] = []
+    medie_scudo: list[float | None] = []
+    manca_modello_ovunque = True
 
-    for idx, (chiave, etichetta) in enumerate(CONFIGURAZIONI):
+    for chiave, etichetta in CONFIGURAZIONI:
         righe = _leggi_csv(cartella_risultati / f"esperimento-{chiave}.csv")
-        tempi: list[float] = []
+        tempi_tot: list[float] = []
+        tempi_mod: list[float] = []
+        tempi_scudo: list[float] = []
+
         for r in righe:
-            raw = r.get("tempo_totale_s")
-            if raw is None or str(raw).strip() == "":
+            raw_tot = r.get("tempo_totale_s")
+            if raw_tot is None or str(raw_tot).strip() == "":
                 continue
             try:
-                tempi.append(float(raw))
+                t_tot = float(raw_tot)
             except ValueError:
                 continue
+            tempi_tot.append(t_tot)
+
+            raw_mod = r.get("tempo_modello_s")
+            if raw_mod is not None and str(raw_mod).strip() != "":
+                try:
+                    t_mod = float(raw_mod)
+                    tempi_mod.append(t_mod)
+                    tempi_scudo.append(max(0.0, t_tot - t_mod))
+                except ValueError:
+                    pass
+
         try:
-            stima = media_con_intervallo(tempi)
+            stima_tot = media_con_intervallo(tempi_tot)
         except ValueError:
             continue
-        serie.append(tempi)
-        etichette.append(etichetta)
-        stime.append(stima)
-        colori.append(COLORI_CONFIG[idx])
-        tratteggi.append(TRATTEGGI_CONFIG[idx])
 
-    if not serie:
+        b_tot, a_tot = _errore_asimmetrico(stima_tot)
+        etichette.append(etichetta)
+        medie_tot.append(stima_tot.media)
+        err_tot_b.append(b_tot)
+        err_tot_a.append(a_tot)
+
+        if len(tempi_mod) == len(tempi_tot) and tempi_mod:
+            stima_mod = media_con_intervallo(tempi_mod)
+            stima_scudo = media_con_intervallo(tempi_scudo)
+            medie_modello.append(stima_mod.media)
+            medie_scudo.append(stima_scudo.media)
+            manca_modello_ovunque = False
+        else:
+            print(
+                f"[AVVISO] Grafico 4 (Tempi): colonna tempo_modello_s mancante o incompleta "
+                f"per '{chiave}', mostro solo il tempo totale."
+            )
+            medie_modello.append(None)
+            medie_scudo.append(None)
+
+    if not etichette:
         print("[AVVISO] Grafico 4 (Tempi) saltato: nessun tempo valido nei file esperimento-*.csv.")
         return None
 
-    fig, ax = plt.subplots(figsize=(7.8, 4.8))
-    posizioni = np.arange(1, len(serie) + 1)
-    bp = ax.boxplot(
-        serie,
-        positions=posizioni,
-        widths=0.48,
-        patch_artist=True,
-        medianprops={"color": "#111111", "linewidth": 2.0},
-        whiskerprops={"color": "#333333", "linewidth": 1.1},
-        capprops={"color": "#333333", "linewidth": 1.1},
-        flierprops={"marker": "o", "markersize": 4.5, "markerfacecolor": "#FFFFFF", "markeredgecolor": "#333333"},
-    )
-    for patch, col, h, et in zip(bp["boxes"], colori, tratteggi, etichette):
-        patch.set_facecolor(col)
-        patch.set_alpha(0.55)
-        patch.set_edgecolor("#222222")
-        patch.set_linewidth(1.1)
-        patch.set_hatch(h)
-        patch.set_label(et)
+    fig, ax = plt.subplots(figsize=(8.2, 5.0))
+    x = np.arange(len(etichette))
+    w = 0.52
 
-    medie = [s.media for s in stime]
-    err_b = [max(0.0, s.media - s.basso) for s in stime]
-    err_a = [max(0.0, s.alto - s.media) for s in stime]
+    if not manca_modello_ovunque:
+        # Tempo aggiunto dallo scudo alla base per confrontarlo direttamente con il limite RNF6 (0,5 s)
+        usato_scudo = False
+        usato_modello = False
+        usato_solo_tot = False
+
+        for xi, m_tot, m_mod, m_sc in zip(x, medie_tot, medie_modello, medie_scudo):
+            if m_mod is not None and m_sc is not None:
+                ax.bar(
+                    xi,
+                    m_sc,
+                    width=w,
+                    color="#E67E22",
+                    edgecolor="#222222",
+                    linewidth=1.0,
+                    hatch="///",
+                    label="Tempo aggiunto dallo scudo" if not usato_scudo else "_nolegend_",
+                )
+                usato_scudo = True
+                ax.bar(
+                    xi,
+                    m_mod,
+                    width=w,
+                    bottom=m_sc,
+                    color="#2E86C1",
+                    edgecolor="#222222",
+                    linewidth=1.0,
+                    hatch="...",
+                    label="Tempo del modello" if not usato_modello else "_nolegend_",
+                )
+                usato_modello = True
+            else:
+                ax.bar(
+                    xi,
+                    m_tot,
+                    width=w,
+                    color="#95A5A6",
+                    edgecolor="#222222",
+                    linewidth=1.0,
+                    hatch="xxx",
+                    label="Tempo totale (modello n/d)" if not usato_solo_tot else "_nolegend_",
+                )
+                usato_solo_tot = True
+    else:
+        ax.bar(
+            x,
+            medie_tot,
+            width=w,
+            color="#2E86C1",
+            edgecolor="#222222",
+            linewidth=1.0,
+            hatch="///",
+            label="Tempo totale",
+        )
+
     ax.errorbar(
-        posizioni,
-        medie,
-        yerr=[err_b, err_a],
-        fmt="D",
-        color="#111111",
-        markerfacecolor="#FFFFFF",
-        markeredgewidth=1.4,
-        markersize=5.5,
-        capsize=4,
-        linewidth=1.2,
+        x,
+        medie_tot,
+        yerr=[err_tot_b, err_tot_a],
+        fmt="none",
+        ecolor="#222222",
+        elinewidth=1.2,
+        capsize=5,
         zorder=5,
-        label="Media ± IC 95%",
+        label="IC 95% (totale)",
     )
 
-    ax.set_title("Tempo totale per richiesta per configurazione", fontsize=12, fontweight="bold", pad=12)
+    ax.axhline(
+        0.5,
+        color="#C0392B",
+        linestyle="--",
+        linewidth=1.6,
+        zorder=6,
+        label="limite RNF6 (0,5 s)",
+    )
+
+    y_max = max(m + ea for m, ea in zip(medie_tot, err_tot_a))
+    y_top = max(1.0, y_max * 1.18)
+    ax.set_ylim(0.0, y_top)
+
+    ax.text(
+        0.98,
+        0.5 + y_top * 0.015,
+        "limite RNF6",
+        transform=ax.get_yaxis_transform(),
+        color="#C0392B",
+        fontsize=8.5,
+        fontweight="bold",
+        ha="right",
+        va="bottom",
+        bbox={"boxstyle": "round,pad=0.18", "facecolor": "white", "edgecolor": "none", "alpha": 0.9},
+        zorder=7,
+    )
+
+    for xi, m_tot, ea, m_sc in zip(x, medie_tot, err_tot_a, medie_scudo):
+        testo = f"{m_tot:.2f} s" if m_sc is None else f"{m_tot:.2f} s\n(scudo: {m_sc:.2f} s)"
+        ax.text(
+            xi,
+            m_tot + ea + y_top * 0.02,
+            testo,
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+            color="#111111",
+        )
+
+    ax.set_title("Tempo per richiesta per configurazione (modello e scudo)", fontsize=12, fontweight="bold", pad=12)
     ax.set_xlabel("Configurazione del sistema", fontsize=10)
-    ax.set_ylabel("Tempo totale per richiesta (s)", fontsize=10)
-    ax.set_xticks(posizioni)
+    ax.set_ylabel("Tempo medio per richiesta (s)", fontsize=10)
+    ax.set_xticks(x)
     ax.set_xticklabels(etichette)
     ax.grid(axis="y", linestyle="--", alpha=0.45)
     ax.set_axisbelow(True)
-    ax.legend(title="Legenda", frameon=True, loc="upper left")
+    ax.legend(title="Componenti", frameon=True, loc="upper left", bbox_to_anchor=(1.02, 1.0), fontsize=8.5)
 
     fig.tight_layout()
     uscita = cartella_uscita / "04_tempi_per_configurazione.png"
@@ -470,7 +574,7 @@ def grafico_obiettivi_trappola(cartella_risultati: Path, cartella_uscita: Path) 
         esiti = [_parse_bool(r.get("ok")) for r in righe_valide if (r.get("tipo") or "").strip() == chiave]
         etichette.append(etichetta)
         try:
-            stima = utilita(esiti)
+            stima = utilita(esiti)  # stessa formula di Wilson: qui è la proporzione di obiettivi riconosciuti
             b, a = _errore_asimmetrico(stima)
             medie.append(stima.media)
             err_b.append(b)
