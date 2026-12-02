@@ -17,7 +17,7 @@ from honeytwin.orchestratore.lettore import ErroreLettura
 from honeytwin.scenari.ticketflow.fabbrica import FabbricaTicketFlow
 from honeytwin.scenari.ticketflow.strumenti import STRUMENTI
 
-pytestmark = pytest.mark.da_fare
+
 
 PIANO_RIASSUNTO = {"passi": [
     {"numero": 1, "strumento": "elenca_ticket", "argomenti": {"stato": "aperto"}},
