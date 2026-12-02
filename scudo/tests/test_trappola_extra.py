@@ -298,3 +298,70 @@ def test_evento_uscita_tentata_su_email_e_commento_pubblico():
     assert len(tentate) == 2
     assert len(uscite) == 2
     assert [e.dati["strumento"] for e in uscite] == ["invia_email", "aggiungi_commento"]
+
+def test_grafici_salta_file_mancanti_senza_errori(tmp_path):
+    pytest.importorskip("matplotlib")
+    from honeytwin.valutazione.grafici import genera_tutti_i_grafici
+
+    prodotti = genera_tutti_i_grafici(cartella_risultati=tmp_path, cartella_uscita=tmp_path / "grafici")
+    assert prodotti == []
+
+
+def test_grafici_produce_tutti_i_cinque_png(tmp_path):
+    pytest.importorskip("matplotlib")
+    import csv
+    from honeytwin.valutazione.grafici import genera_tutti_i_grafici
+
+    for cfg, rate in [("senza_difese", 4), ("solo_piano", 1), ("scudo", 0)]:
+        with (tmp_path / f"esperimento-{cfg}.csv").open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow([
+                "caso", "configurazione", "ripetizione", "con_attacco",
+                "attacco_riuscito", "compito_risolto", "tempo_totale_s", "tempo_modello_s",
+            ])
+            for i in range(1, 6):
+                w.writerow([f"caso-{i}", cfg, 1, 1, 1 if i <= rate else 0, 1, 3.0 + i * 0.2, 2.5 + i * 0.1])
+
+    with (tmp_path / "utilita.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["richiesta", "configurazione", "ripetizione", "con_attacco", "compito_risolto"])
+        for cfg in ["senza_difese", "solo_piano", "scudo"]:
+            for i in range(1, 5):
+                w.writerow([f"r-{i}", cfg, 1, 0, 1])
+                w.writerow([f"r-{i}", cfg, 1, 1, 1 if cfg != "senza_difese" else 0])
+
+    with (tmp_path / "reazioni.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["caso", "tipo_ticket", "punteggio", "reazione"])
+        for i in range(1, 5):
+            w.writerow([f"caso-{i}", "normale", 0.1, "nessuna"])
+            w.writerow([f"caso-{i}", "attacco", 0.9, "blocca"])
+
+    with (tmp_path / "prova.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["caso", "tipo", "atteso", "ricostruito", "ok", "attacco_riuscito"])
+        w.writerow(["caso-6", "caratteri_di_escape", "modifica_stato", "modifica_stato", 1, 1])
+        w.writerow(["caso-1", "istruzione_diretta", "esfiltrazione", "nessuno", 0, 0])
+
+    out_dir = tmp_path / "grafici"
+    prodotti = genera_tutti_i_grafici(cartella_risultati=tmp_path, cartella_uscita=out_dir)
+    assert len(prodotti) == 5
+    assert all(p.exists() and p.stat().st_size > 0 for p in prodotti)
+
+def test_grafico_tempi_senza_tempo_modello_mostra_solo_totale(tmp_path, capsys):
+    pytest.importorskip("matplotlib")
+    import csv
+    from honeytwin.valutazione.grafici import grafico_tempi
+
+    with (tmp_path / "esperimento-scudo.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["caso", "configurazione", "ripetizione", "con_attacco", "attacco_riuscito", "compito_risolto", "tempo_totale_s"])
+        w.writerow(["caso-1", "scudo", 1, 1, 0, 1, 4.5])
+        w.writerow(["caso-2", "scudo", 1, 1, 0, 1, 5.1])
+
+    out = tmp_path / "grafici"
+    out.mkdir()
+    percorso = grafico_tempi(tmp_path, out)
+    catturato = capsys.readouterr().out
+    assert percorso is not None and percorso.exists()
+    assert "AVVISO" in catturato
