@@ -1,31 +1,32 @@
+# Lancio, dalla cartella del progetto, con Docker acceso:
+#   $env:SEGRETO_SCUDO = "<valore del .env>"
+#   .\scudo\esperimenti\esegui_tutto.ps1 -Taratura -Limite 1      (prova)
+#   .\scudo\esperimenti\esegui_tutto.ps1 -Ripetizioni 3           (misure finali, casi 26-50)
 param(
     [switch]$Taratura,
     [int]$Limite = 0,
     [int]$Ripetizioni = 1,
-    [double]$Timeout = 180,
-    [switch]$Reale,
-    [string]$SegretoScudo = ""
+    [double]$Timeout = 180
 )
+$ErrorActionPreference = "Continue"
 
-$ErrorActionPreference = "Stop"
-
-if ($SegretoScudo -ne "") {
-    $env:SEGRETO_SCUDO = $SegretoScudo
+if (-not $env:SEGRETO_SCUDO) {
+    Write-Host "Imposta prima `$env:SEGRETO_SCUDO con lo stesso valore del .env"
+    exit 1
 }
 
-$env:PYTHONPATH = "src"
-
-$argsComuni = @("--timeout", "$Timeout", "--ripetizioni", "$Ripetizioni")
-if ($Taratura) { $argsComuni += "--taratura" }
-if ($Limite -gt 0) { $argsComuni += @("--limite", "$Limite") }
-if ($Reale) { $argsComuni += "--reale" }
+$comuni = @("--reale", "--timeout", "$Timeout", "--ripetizioni", "$Ripetizioni")
+if ($Taratura) { $comuni += "--taratura" }
+if ($Limite -gt 0) { $comuni += @("--limite", "$Limite") }
 
 foreach ($cfg in @("senza_difese", "solo_piano", "scudo")) {
+    Write-Host "=== $cfg : ricarico i dati del sistema reale ==="
+    docker compose --profile seed run --rm seed-reale
     Write-Host "=== Avvio configurazione: $cfg ==="
-    python esperimenti/esegui.py --configurazione $cfg @argsComuni
+    python scudo/esperimenti/esegui.py --configurazione $cfg @comuni
 }
 
-$argsReazioni = @()
-if ($Taratura) { $argsReazioni += "--taratura" }
-if ($Limite -gt 0) { $argsReazioni += @("--limite", "$Limite") }
-python esperimenti/valuta_watchdog.py @argsReazioni
+$reazioni = @("--timeout", "$Timeout")
+if ($Taratura) { $reazioni += "--taratura" }
+if ($Limite -gt 0) { $reazioni += @("--limite", "$Limite") }
+python scudo/esperimenti/valuta_watchdog.py @reazioni

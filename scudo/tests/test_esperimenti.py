@@ -58,6 +58,7 @@ def test_esegui_esperimenti_finti_produce_csv(tmp_path: Path) -> None:
 
 def test_valuta_reazioni_produce_csv(tmp_path: Path) -> None:
     percorso = valuta_reazioni(
+        filtri=[],
         cartella_risultati=tmp_path,
         taratura=True,
         limite=1,

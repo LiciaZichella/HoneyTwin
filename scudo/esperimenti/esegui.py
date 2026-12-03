@@ -5,14 +5,13 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
-from typing import Any
 
 import httpx
 import yaml
 
 from honeytwin.config import Config, carica
-from honeytwin.contratti import DescrizioneStrumento, InsiemeRegole
-from honeytwin.porte import ClienteLLM
+from honeytwin.contratti import InsiemeRegole
+from honeytwin.llm.ollama import ClienteOllama
 from honeytwin.scenari.ticketflow.adattatore import AdattatoreTicketFlow
 from honeytwin.scenari.ticketflow.fabbrica import FabbricaTicketFlow
 from honeytwin.valutazione.esperimento import (
@@ -31,49 +30,6 @@ FILE_REGOLE_PERMISSIVE = (
     / "ticketflow"
     / "regole_permissive.yaml"
 )
-
-
-class ClienteOllamaHTTP(ClienteLLM):
-    """Client HTTP verso Ollama con timeout configurabile."""
-
-    def __init__(self, url_base: str, modello: str, temperatura: float = 0.0, timeout: float = 180.0):
-        self.url_base = url_base.rstrip("/")
-        self.modello = modello
-        self.temperatura = temperatura
-        self.timeout = timeout
-        self._http = httpx.Client(timeout=timeout)
-
-    def chat(
-        self,
-        messaggi: list[dict[str, Any]],
-        strumenti: list[DescrizioneStrumento] | None = None,
-        formato: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        payload: dict[str, Any] = {
-            "model": self.modello,
-            "messages": messaggi,
-            "stream": False,
-            "options": {"temperature": self.temperatura},
-        }
-        if strumenti:
-            payload["tools"] = [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": s.nome,
-                        "description": s.descrizione,
-                        "parameters": s.parametri,
-                    },
-                }
-                for s in strumenti
-            ]
-        if formato is not None:
-            payload["format"] = formato
-
-        risposta = self._http.post(f"{self.url_base}/api/chat", json=payload)
-        risposta.raise_for_status()
-        dati = risposta.json()
-        return dati.get("message", dati)
 
 
 def _carica_regole_permissive() -> InsiemeRegole | None:
@@ -112,6 +68,7 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
         email=cfg.assistente_email,
         password=cfg.assistente_password,
         url_pozzo=cfg.pozzo_reale_url,
+        cliente_finto=("cliente@test.com", "cliente1"),
         segreto_scudo=segreto_env,
         client=httpx.Client(timeout=timeout),
     )
@@ -123,12 +80,7 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
         cliente_finto=("cliente@test.com", "cliente1"),
         client=httpx.Client(timeout=timeout),
     )
-    llm_reale = ClienteOllamaHTTP(
-        url_base=cfg.ollama_reale_url,
-        modello=cfg.modello,
-        temperatura=cfg.temperatura,
-        timeout=timeout,
-    )
+    llm_reale = ClienteOllama(cfg.ollama_reale_url, cfg.modello, cfg.temperatura, timeout=timeout)
 
     return DipendenzeEsperimento(
         config=cfg,
@@ -137,6 +89,7 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
         adattatore_trappola=adattatore_trappola,
         regole_scudo=regole_scudo,
         regole_permissive=regole_permissive,
+        leggi_pozzo=lambda: httpx.get(f"{cfg.pozzo_reale_url}/richieste", timeout=10).json(),
     )
 
 
