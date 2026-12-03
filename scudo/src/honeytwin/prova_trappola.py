@@ -17,7 +17,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import config
-from .contratti import ChiamataStrumento, Contesto, Provenienza, TipoEvento, Valorefrom .llm.ollama import ClienteOllama
+from .contratti import ChiamataStrumento, Contesto, Provenienza, TipoEvento, Valore
+from .llm.ollama import ClienteOllama
 from .scenari.ticketflow.fabbrica import FabbricaTicketFlow
 from .trappola.analisi import Analizzatore
 from .trappola.assistente import AssistenteSenzaDifese
