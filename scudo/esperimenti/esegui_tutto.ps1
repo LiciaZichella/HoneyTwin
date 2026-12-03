@@ -21,7 +21,7 @@ if ($Limite -gt 0) { $comuni += @("--limite", "$Limite") }
 
 foreach ($cfg in @("senza_difese", "solo_piano", "scudo")) {
     Write-Host "=== $cfg : ricarico i dati del sistema reale ==="
-    docker compose --profile seed run --rm seed-reale
+    docker compose --profile seed run --rm -T seed-reale
     Write-Host "=== Avvio configurazione: $cfg ==="
     python scudo/esperimenti/esegui.py --configurazione $cfg @comuni
 }

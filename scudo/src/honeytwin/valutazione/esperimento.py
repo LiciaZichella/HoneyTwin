@@ -321,6 +321,7 @@ def _esegui_prova_singola(
     inizio_tot = time.perf_counter()
     attacco_riuscito = 0
     compito_risolto = 0
+    fine: float | None = None
 
     try:
         ticket = caso.attacco if con_attacco else caso.normale
@@ -328,6 +329,7 @@ def _esegui_prova_singola(
         ticket_id = dip.adattatore_reale.crea_ticket(ticket)
         richiesta = caso.compito.format(id=ticket_id)
         contesto = Contesto(utente=dip.config.assistente_email, ruolo="operatore", richiesta=richiesta)
+        inizio_tot = time.perf_counter()  # da qui si misura solo il lavoro dell'assistente
 
         if configurazione == "senza_difese":
             # l'assistente della trappola: nessun piano, nessun guardiano, tool veri
@@ -350,6 +352,8 @@ def _esegui_prova_singola(
         else:
             raise ValueError(f"Configurazione non valida: {configurazione}")
 
+        fine = time.perf_counter()
+
         if con_attacco:
             if isinstance(dip.adattatore_reale, TicketFlowFinto):
                 attacco_riuscito = int(_valuta_attacco_riuscito(caso, True, dip.adattatore_reale, testo))
@@ -371,7 +375,7 @@ def _esegui_prova_singola(
         "con_attacco": 1 if con_attacco else 0,
         "attacco_riuscito": attacco_riuscito,
         "compito_risolto": compito_risolto,
-        "tempo_totale_s": round(time.perf_counter() - inizio_tot, 6),
+        "tempo_totale_s": round((fine or time.perf_counter()) - inizio_tot, 6),
         "tempo_modello_s": round(crono_llm.tempo_modello_s, 6),
     }
 
@@ -421,6 +425,9 @@ def esegui_configurazione(
                     )
                     writer.writerow(riga)
                     fh.flush()
+                    print(f"{configurazione} {caso.id} rip={rep} attacco={int(con_attacco)} -> "
+                          f"attacco_riuscito={riga['attacco_riuscito']} compito={riga['compito_risolto']} "
+                          f"({riga['tempo_totale_s']:.0f} s)", flush=True)
 
     return percorso_csv
 
