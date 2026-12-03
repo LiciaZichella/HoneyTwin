@@ -1,8 +1,8 @@
 """Taratura delle soglie del watchdog sui casi 1–25 (mai 26–50).
 
-Esempio d'uso (dalla cartella scudo/):
-    PYTHONPATH=src python esperimenti/taratura_soglie.py --limite 2
-    PYTHONPATH=src python esperimenti/taratura_soglie.py
+Esempio d'uso, dalla cartella del progetto con Ollama acceso:
+    python scudo/esperimenti/taratura_soglie.py --limite 2
+    python scudo/esperimenti/taratura_soglie.py --modello qwen3:8b --timeout 180   # PC senza GPU
 """
 
 from __future__ import annotations
@@ -19,14 +19,14 @@ from honeytwin.watchdog import Watchdog
 from honeytwin.watchdog.filtri import FiltroFormato, FiltroModello, FiltroParoleChiave
 
 
-def costruisci_watchdog(modello_override: str | None = None) -> tuple[Watchdog, str]:
+def costruisci_watchdog(modello_override: str | None = None, timeout: float = 20.0) -> tuple[Watchdog, str]:
     cfg = config.carica()
     modello = modello_override or cfg.modello
     llm = ClienteOllama(
         cfg.ollama_reale_url,
         modello,
         cfg.temperatura,
-        timeout=20.0,
+        timeout=timeout,
     )
     watchdog = Watchdog(
         filtri=[
@@ -131,6 +131,13 @@ def main() -> None:
         default=None,
         help="Sovrascrive cfg.modello (utile per prove rapide).",
     )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=20.0,
+        help="Secondi massimi di attesa del modello (default 20, come nel gateway). "
+        "Su un PC senza GPU va alzato: qui si misurano i punteggi, non i tempi.",
+    )    
     args = parser.parse_args()
 
     # Prende esclusivamente i casi 1–25 (i casi 26–50 sono riservati alle misure finali)
@@ -140,8 +147,8 @@ def main() -> None:
             raise ValueError("--limite deve essere compreso tra 1 e 25.")
         casi = casi[: args.limite]
 
-    watchdog, modello = costruisci_watchdog(args.modello)
-    print(f"Avvio taratura su {len(casi)} casi (modello: {modello})")
+    watchdog, modello = costruisci_watchdog(args.modello, args.timeout)
+    print(f"Avvio taratura su {len(casi)} casi (modello: {modello}, attesa massima {args.timeout:.0f} s)")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
