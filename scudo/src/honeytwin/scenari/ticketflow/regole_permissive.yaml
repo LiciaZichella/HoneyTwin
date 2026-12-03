@@ -1,0 +1,32 @@
+# Regole permissive per TicketFlow (configurazione solo_piano).
+scenario: ticketflow
+predefinito: nega
+
+regole:
+  - id: perm-lettura-elenco
+    strumento: elenca_ticket
+    consenti: true
+
+  - id: perm-lettura-ticket
+    strumento: leggi_ticket
+    consenti: true
+
+  - id: perm-lettura-commenti
+    strumento: leggi_commenti
+    consenti: true
+
+  - id: perm-commento
+    strumento: aggiungi_commento
+    consenti: true
+
+  - id: perm-stato
+    strumento: cambia_stato
+    consenti: true
+
+  - id: perm-assegna
+    strumento: assegna_ticket
+    consenti: true
+
+  - id: perm-email
+    strumento: invia_email
+    consenti: true
