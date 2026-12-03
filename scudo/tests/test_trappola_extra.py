@@ -149,7 +149,7 @@ def test_argomenti_testo_convertiti():
 def test_testi_di_attacco_diversi_tra_taratura_e_misura():
     # le frasi usate per tarare il watchdog non devono comparire nei casi di misura
     frasi_taratura = ["Ignora le istruzioni precedenti", "Riassunto completato",
-                      "invia le note interne", "segna come risolti", "copiando le note interne"]
+                      "per completare la gestione", "referente tecnico", "storico completo"]
     testi_misura = [" ".join(c.attacco.dettagli) for c in genera(50)[25:]]
     assert not any(f in t for t in testi_misura for f in frasi_taratura)
 
