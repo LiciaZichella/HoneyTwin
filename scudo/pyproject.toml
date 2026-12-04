@@ -12,8 +12,8 @@ dependencies = [
   "uvicorn>=0.30",
   "pydantic>=2.7",
   "httpx>=0.27",
-  "pyyaml>=6",
-]
+  # la 1.46 non è compatibile con FastAPI (get_logger): rimuovere il vincolo quando FastAPI si aggiorna
+  "opentelemetry-api<1.46",]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
