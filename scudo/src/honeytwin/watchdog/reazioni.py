@@ -87,7 +87,7 @@ class Devia(Reazione):
         token_cliente: str | None = None,
     ) -> EsitoIngresso:
         # se la trappola non risponde, il ticket NON entra nel sistema reale (è sospetto):
-        # si annota l'errore e il cliente vede comunque "in verifica", invece di un errore 500
+        # si annota l'errore e l'operatore vede comunque "in verifica", invece di un errore 500
         id_trappola: str | None = None
         try:
             id_trappola = self.trappola.crea_ticket(ticket, token_cliente=None)

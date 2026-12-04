@@ -78,12 +78,12 @@ function DashboardCliente({ onApriTicket }) {
     // con lo scudo attivo il ticket passa dal watchdog; senza, va diretto a TicketFlow
     const invio = SCUDO_ATTIVO
       ? scudoFetch("/api/ingresso/ticket", { method: "POST", body: nuovoTicket })
-      : apiFetch("/api/tickets", { method: "POST", body: nuovoTicket }).then(() => ({ reazione: "nessuna" }));
+      : apiFetch("/api/tickets", { method: "POST", body: nuovoTicket }).then(() => ({ stato: "accettato" }));
 
     invio
       .then((esito) => {
-        if (esito.reazione === "blocca") {
-          setErrore(esito.messaggio_operatore || "Il ticket non è stato accettato.");
+        if (esito.stato === "rifiutato") {
+          setErrore(esito.messaggio || "Il ticket non è stato accettato.");
           setInvioInCorso(false);
           return;
         }

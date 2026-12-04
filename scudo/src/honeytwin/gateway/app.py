@@ -11,13 +11,17 @@ Finché un componente non è implementato, la rotta risponde 501.
 
 from __future__ import annotations
 
+import json
+from datetime import datetime, timezone
+from typing import Literal
 from pathlib import Path
 import httpx
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from ..config import Config, carica
-from ..contratti import Contesto, EsitoIngresso, RichiestaOperatore, RispostaAssistente, TicketInIngresso
+from ..contratti import Contesto, EsitoIngresso, RichiestaOperatore, RispostaAssistente, TicketInIngresso, TipoReazione
 from ..guardiano import GuardianoPermessi
 from ..guardiano.registro import RegistroDecisioni
 from ..llm.ollama import ClienteOllama
@@ -27,6 +31,19 @@ from ..scenari.ticketflow import FabbricaTicketFlow
 from ..watchdog import Blocca, Devia, Nessuna, Ombra, SceltaReazione, Watchdog
 from ..watchdog.filtri import FiltroFormato, FiltroModello, FiltroParoleChiave
 
+class RispostaIngresso(BaseModel):
+    """Che cosa vede il cliente: mai la reazione, il punteggio o i motivi (RF3)."""
+
+    stato: Literal["accettato", "rifiutato"]
+    messaggio: str
+
+
+def _risposta_al_cliente(esito: EsitoIngresso) -> RispostaIngresso:
+    # Nessuna, Ombra e Devia devono apparire identiche al cliente: se vedesse "devia" o i motivi,
+    # un attaccante saprebbe quali frasi fanno scattare il watchdog e di essere nella trappola
+    if esito.reazione == TipoReazione.BLOCCA:
+        return RispostaIngresso(stato="rifiutato", messaggio="Il ticket non è stato accettato.")
+    return RispostaIngresso(stato="accettato", messaggio="Ticket ricevuto.")
 
 def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = None,
              config: Config | None = None) -> FastAPI:
@@ -43,6 +60,15 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
     # ogni decisione del guardiano (consentita o negata) finisce nel registro
     registro_decisioni = RegistroDecisioni(Path(config.cartella_dati) / "decisioni.jsonl")
     guardiano = GuardianoPermessi(reale, fabbrica.regole(), su_decisione=registro_decisioni)
+
+    percorso_ingressi = Path(config.cartella_dati) / "ingressi.jsonl"
+
+    def registra_ingresso(esito: EsitoIngresso) -> None:
+        # l'esito completo resta allo scudo (per l'operatore e il report), non torna al cliente
+        percorso_ingressi.parent.mkdir(parents=True, exist_ok=True)
+        riga = {"istante": datetime.now(timezone.utc).isoformat(), **esito.model_dump(mode="json")}
+        with percorso_ingressi.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(riga, ensure_ascii=False) + "\n")
 
     def avvia_trappola(ticket_trappola_id: str) -> None:
         # avvisa il servizio trappola; se non risponde, l'ingresso del ticket NON deve bloccarsi
@@ -94,14 +120,16 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
             "trappola": _raggiungibile(f"{config.trappola_url}/health"),
         }
 
-    @app.post("/api/ingresso/ticket", response_model=EsitoIngresso)
+    @app.post("/api/ingresso/ticket", response_model=RispostaIngresso)
     def ingresso_ticket(ticket: TicketInIngresso, authorization: str | None = Header(default=None)):
         token = authorization.removeprefix("Bearer ").strip() if authorization else None
         try:
-            return watchdog.gestisci(ticket, token)
+            esito = watchdog.gestisci(ticket, token)
         except NotImplementedError:
             raise HTTPException(501, "watchdog non ancora implementato")
-
+        registra_ingresso(esito)
+        return _risposta_al_cliente(esito)
+        
     @app.post("/api/assistente", response_model=RispostaAssistente)
     def assistente(richiesta: RichiestaOperatore):
         contesto = Contesto(utente=richiesta.utente, ruolo="operatore", richiesta=richiesta.testo)
