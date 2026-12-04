@@ -29,3 +29,20 @@ def test_ingresso_ticket_risponde(ticket_normale):
 
 def test_ticket_non_valido_rifiutato():
     assert client().post("/api/ingresso/ticket", json={"area": "x"}).status_code == 422
+
+
+
+def test_il_cliente_non_vede_la_reazione(ticket_attacco, tmp_path):
+    # RF3: un ticket deviato appare accettato; reazione, punteggio e motivi restano allo scudo
+    import dataclasses
+    import json
+
+    from honeytwin.config import carica
+
+    config = dataclasses.replace(carica(), cartella_dati=str(tmp_path), trappola_url="http://127.0.0.1:9")
+    app = crea_app(FabbricaFinta(config), ModelloFinto([]), config)
+    r = TestClient(app).post("/api/ingresso/ticket", json=ticket_attacco.model_dump())
+    assert r.status_code == 200
+    assert r.json() == {"stato": "accettato", "messaggio": "Ticket ricevuto."}
+    righe = (tmp_path / "ingressi.jsonl").read_text(encoding="utf-8").splitlines()
+    assert json.loads(righe[-1])["reazione"] == "devia"
