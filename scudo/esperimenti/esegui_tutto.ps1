@@ -6,7 +6,8 @@ param(
     [switch]$Taratura,
     [int]$Limite = 0,
     [int]$Ripetizioni = 1,
-    [double]$Timeout = 180
+    [double]$Timeout = 180,
+    [int]$PrimaRipetizione = 1
 )
 $ErrorActionPreference = "Continue"
 
@@ -15,7 +16,7 @@ if (-not $env:SEGRETO_SCUDO) {
     exit 1
 }
 
-$comuni = @("--reale", "--timeout", "$Timeout", "--ripetizioni", "$Ripetizioni")
+$comuni = @("--reale", "--timeout", "$Timeout", "--ripetizioni", "$Ripetizioni", "--prima-ripetizione", "$PrimaRipetizione")
 if ($Taratura) { $comuni += "--taratura" }
 if ($Limite -gt 0) { $comuni += @("--limite", "$Limite") }
 
