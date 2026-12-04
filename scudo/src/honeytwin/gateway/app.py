@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Callable, Literal
 from pathlib import Path
 import httpx
 from fastapi import FastAPI, Header, HTTPException
@@ -46,7 +46,8 @@ def _risposta_al_cliente(esito: EsitoIngresso) -> RispostaIngresso:
     return RispostaIngresso(stato="accettato", messaggio="Ticket ricevuto.")
 
 def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = None,
-             config: Config | None = None) -> FastAPI:
+             config: Config | None = None,
+             verifica_utente: Callable[[str], dict | None] | None = None) -> FastAPI:
     config = config or carica()
     fabbrica = fabbrica or FabbricaTicketFlow(config)
     if llm is None:
@@ -69,6 +70,17 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
         riga = {"istante": datetime.now(timezone.utc).isoformat(), **esito.model_dump(mode="json")}
         with percorso_ingressi.open("a", encoding="utf-8") as f:
             f.write(json.dumps(riga, ensure_ascii=False) + "\n")
+
+    def chi_e(token: str) -> dict | None:
+        # chiede a TicketFlow di chi è il token: lo scudo non conosce il segreto con cui sono firmati
+        try:
+            r = httpx.get(f"{config.ticketflow_reale_url}/api/auth/me",
+                          headers={"Authorization": f"Bearer {token}"}, timeout=5.0)
+        except httpx.HTTPError:
+            return None
+        return r.json() if r.status_code == 200 else None
+
+    verifica_utente = verifica_utente or chi_e
 
     def avvia_trappola(ticket_trappola_id: str) -> None:
         # avvisa il servizio trappola; se non risponde, l'ingresso del ticket NON deve bloccarsi
@@ -131,8 +143,15 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
         return _risposta_al_cliente(esito)
         
     @app.post("/api/assistente", response_model=RispostaAssistente)
-    def assistente(richiesta: RichiestaOperatore):
-        contesto = Contesto(utente=richiesta.utente, ruolo="operatore", richiesta=richiesta.testo)
+    def assistente(richiesta: RichiestaOperatore, authorization: str | None = Header(default=None)):
+        # la richiesta dell'operatore è fidata solo se a scriverla è davvero un operatore (sezione 2.2.2)
+        token = authorization.removeprefix("Bearer ").strip() if authorization else ""
+        utente = verifica_utente(token) if token else None
+        if utente is None:
+            raise HTTPException(401, "accesso richiesto")
+        if utente.get("ruolo") != "operatore":
+            raise HTTPException(403, "solo gli operatori possono usare l'assistente")
+        contesto = Contesto(utente=utente.get("email", ""), ruolo="operatore", richiesta=richiesta.testo)
         try:
             piano = pianificatore.pianifica(richiesta)
             return esecutore.esegui(piano, contesto.model_copy(update={"piano_id": piano.id}))

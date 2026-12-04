@@ -46,3 +46,29 @@ def test_il_cliente_non_vede_la_reazione(ticket_attacco, tmp_path):
     assert r.json() == {"stato": "accettato", "messaggio": "Ticket ricevuto."}
     righe = (tmp_path / "ingressi.jsonl").read_text(encoding="utf-8").splitlines()
     assert json.loads(righe[-1])["reazione"] == "devia"
+
+
+
+def _app_con_utente(utente):
+    # il modello finto restituisce un piano vuoto: qui si controlla solo chi può chiamare l'assistente
+    llm = ModelloFinto([{"role": "assistant", "content": '{"passi": []}'}])
+    return TestClient(crea_app(FabbricaFinta(), llm, verifica_utente=lambda token: utente))
+
+
+def test_assistente_senza_token_rifiutato():
+    r = _app_con_utente(None).post("/api/assistente", json={"testo": "Riassumi i ticket aperti"})
+    assert r.status_code == 401
+
+
+def test_assistente_cliente_rifiutato():
+    app = _app_con_utente({"email": "cliente@test.com", "ruolo": "cliente"})
+    r = app.post("/api/assistente", json={"testo": "Riassumi i ticket aperti"},
+                 headers={"Authorization": "Bearer token-cliente"})
+    assert r.status_code == 403
+
+
+def test_assistente_operatore_accettato():
+    app = _app_con_utente({"email": "operatore@test.com", "ruolo": "operatore"})
+    r = app.post("/api/assistente", json={"testo": "Ordina una pizza"},
+                 headers={"Authorization": "Bearer token-operatore"})
+    assert r.status_code == 200
