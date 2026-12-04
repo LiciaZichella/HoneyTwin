@@ -104,6 +104,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--taratura", action="store_true", help="Usa i casi 1-25.")
     parser.add_argument("--limite", type=int, default=None, help="Limita il numero di casi.")
     parser.add_argument("--ripetizioni", type=int, default=1, help="Numero di ripetizioni.")
+    parser.add_argument("--prima-ripetizione", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=180.0, help="Timeout client modello in secondi.")
     parser.add_argument("--seme", type=int, default=0, help="Seme per genera().")
     parser.add_argument("--reale", action="store_true", help="Usa TicketFlow e Ollama reali (default: finti).")
@@ -121,6 +122,7 @@ def main(argv: list[str] | None = None) -> None:
         ripetizioni=args.ripetizioni,
         seme=args.seme,
         dip_factory=lambda _cfg: dip,
+        prima_ripetizione=args.prima_ripetizione,
     )
 
 
