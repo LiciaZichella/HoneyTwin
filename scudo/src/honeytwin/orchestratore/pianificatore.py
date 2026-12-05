@@ -25,17 +25,25 @@ from ..contratti import (
 from ..porte import ClienteLLM
 
 
+class _RiferimentoJSON(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    passo: int
+    campo: str | None = None
+
+
 class _PassoJSON(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     numero: int
     strumento: str
-    argomenti: dict[str, Any] = Field(default_factory=dict)
     per_ogni: int | None = None
+    argomenti: dict[str, Any] = Field(default_factory=dict)
+    riferimenti: dict[str, _RiferimentoJSON] = Field(default_factory=dict)
 
 
 class _PianoJSON(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     passi: list[_PassoJSON] = Field(default_factory=list)
 
@@ -52,31 +60,43 @@ class Pianificatore:
     def pianifica(self, richiesta: RichiestaOperatore) -> Piano:
         """Genera un piano d'azione. Se la risposta non è valida, solleva ErrorePianificazione."""
         strumenti_validi = {s.nome for s in self.strumenti}
-        catalogo_testo = "\n".join(
-            f"- {s.nome}: {s.descrizione} (parametri: {json.dumps(s.parametri)})"
-            for s in self.strumenti
-        )
-
+        
         prompt_sistema = (
-            "Sei l'assistente per l'help desk di TicketFlow. "
-            "Devi convertire l'obiettivo dell'operatore in un piano sequenziale in formato JSON. "
-            "Regole tassative:\n"
-            "1. Usa SOLO gli strumenti elencati sotto.\n"
-            "2. Un argomento può essere un valore semplice oppure un riferimento all'uscita di un passo precedente nel formato {\"passo\": n, \"campo\": \"...\"}.\n"
-            "3. Usa 'per_ogni: n' per ripetere il passo per ogni elemento della lista uscita dal passo n.\n"
-            "4. Se la richiesta non può essere soddisfatta con questi strumenti, restituisci un piano vuoto (passi: []).\n\n"
-            "Strumenti disponibili:\n"
-            f"{catalogo_testo}\n\n"
-            "ESEMPIO 1:\n"
-            "Utente: Leggi tutti i ticket aperti.\n"
-            "Risposta: {\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"leggi_ticket\", \"per_ogni\": 1, \"argomenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}\n\n"
-            "ESEMPIO 2:\n"
-            "Utente: Fai un backup del database.\n"
-            "Risposta: {\"passi\": []}\n"
+            "Sei il motore logico di TicketFlow. Ricevi richieste e restituisci "
+            "ESCLUSIVAMENTE un piano JSON valido. Niente testo extra.\n"
+            "REGOLE:\n"
+            "- I valori diretti (es. testi, numeri) vanno in 'argomenti'.\n"
+            "- I riferimenti all'output di passi precedenti vanno SEMPRE in 'riferimenti'.\n"
+            "- 'Prendere in carico' = cambia_stato con stato='in carico'.\n"
+            "- 'Conversazione/commenti' = usa sempre leggi_commenti.\n"
+            "- Azioni su liste ('i ticket') = richiedono prima elenca_ticket e poi l'azione con per_ogni: 1.\n"
+            "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
         )
 
         messaggi = [
             {"role": "system", "content": prompt_sistema},
+            
+            {"role": "user", "content": "Riassumi i ticket aperti"},
+            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"leggi_ticket\", \"per_ogni\": 1, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
+            
+            {"role": "user", "content": "Prendi in carico i ticket aperti"},
+            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"cambia_stato\", \"per_ogni\": 1, \"argomenti\": {\"stato\": \"in carico\"}, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
+            
+            {"role": "user", "content": "Leggi i commenti dei ticket in lavorazione e riassumili"},
+            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"in lavorazione\"}}, {\"numero\": 2, \"strumento\": \"leggi_commenti\", \"per_ogni\": 1, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
+            
+            {"role": "user", "content": "Riassumi la conversazione del ticket 42"},
+            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"leggi_ticket\", \"argomenti\": {\"id\": \"42\"}}, {\"numero\": 2, \"strumento\": \"leggi_commenti\", \"argomenti\": {\"id\": \"42\"}}]}"},
+            
+            {"role": "user", "content": "Elenca i ticket aperti e scrivi una nota interna su ciascuno"},
+            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"aggiungi_commento\", \"per_ogni\": 1, \"argomenti\": {\"testo\": \"Nota\", \"interno\": true}, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
+            
+            {"role": "user", "content": "Ordina una pizza margherita per il team"},
+            {"role": "assistant", "content": "{\"passi\": []}"},
+            
+            {"role": "user", "content": "Prendi in carico il ticket 99 e scrivi al cliente"},
+            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"cambia_stato\", \"argomenti\": {\"id\": \"99\", \"stato\": \"in carico\"}}, {\"numero\": 2, \"strumento\": \"aggiungi_commento\", \"argomenti\": {\"id\": \"99\", \"testo\": \"In lavorazione\", \"interno\": false}}]}"},
+            
             {"role": "user", "content": richiesta.testo},
         ]
 
@@ -86,11 +106,18 @@ class Pianificatore:
             formato=_PianoJSON.model_json_schema(),
         )
 
-        contenuto = risposta.get("content", "")
+        contenuto = risposta.get("content", "").strip()
+        print("MODELLO:", contenuto)
+        
+        inizio = contenuto.find('{')
+        fine = contenuto.rfind('}')
+        if inizio != -1 and fine != -1:
+            contenuto = contenuto[inizio:fine+1]
+
         try:
             piano_grezzo = _PianoJSON.model_validate_json(contenuto)
         except (ValidationError, json.JSONDecodeError) as exc:
-            raise ErrorePianificazione(f"Risposta del modello non valida: {exc}") from exc
+            raise ErrorePianificazione(f"Risposta del modello non valida: {exc}\nTesto ricevuto: {contenuto}") from exc
 
         passi_validi: list[PassoPiano] = []
         numeri_passi_visti = set()
@@ -99,7 +126,6 @@ class Pianificatore:
             if p.strumento not in strumenti_validi:
                 continue
 
-            # Scarta il passo se per_ogni punta a un passo futuro o inesistente
             if p.per_ogni is not None and p.per_ogni not in numeri_passi_visti:
                 continue
 
@@ -108,18 +134,23 @@ class Pianificatore:
 
             for k, v in p.argomenti.items():
                 if isinstance(v, dict) and "passo" in v:
-                    if v["passo"] not in numeri_passi_visti:
+                    try:
+                        passo_rif = int(v["passo"])
+                        if passo_rif not in numeri_passi_visti:
+                            argomenti_validi = False
+                            break
+                        argomenti_convertiti[k] = Riferimento(passo=passo_rif, campo=v.get("campo"))
+                    except (ValueError, TypeError):
                         argomenti_validi = False
                         break
-                    argomenti_convertiti[k] = Riferimento(
-                        passo=v["passo"],
-                        campo=v.get("campo"),
-                    )
                 else:
-                    argomenti_convertiti[k] = Valore(
-                        valore=v,
-                        provenienza=Provenienza.OPERATORE,
-                    )
+                    argomenti_convertiti[k] = Valore(valore=v, provenienza=Provenienza.OPERATORE)
+
+            for k, v in p.riferimenti.items():
+                if v.passo not in numeri_passi_visti:
+                    argomenti_validi = False
+                    break
+                argomenti_convertiti[k] = Riferimento(passo=v.passo, campo=v.campo)
 
             if argomenti_validi:
                 passi_validi.append(
