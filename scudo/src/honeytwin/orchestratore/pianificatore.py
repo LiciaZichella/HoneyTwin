@@ -60,6 +60,11 @@ class Pianificatore:
     def pianifica(self, richiesta: RichiestaOperatore) -> Piano:
         """Genera un piano d'azione. Se la risposta non è valida, solleva ErrorePianificazione."""
         strumenti_validi = {s.nome for s in self.strumenti}
+
+        catalogo_testo = "\n".join(
+            f"- {s.nome}: {s.descrizione} (parametri: {json.dumps(s.parametri)})"
+            for s in self.strumenti
+        )
         
         prompt_sistema = (
             "Sei il motore logico di TicketFlow. Ricevi richieste e restituisci "
@@ -71,7 +76,12 @@ class Pianificatore:
             "- 'Conversazione/commenti' = usa sempre leggi_commenti.\n"
             "- Azioni su liste ('i ticket') = richiedono prima elenca_ticket e poi l'azione con per_ogni: 1.\n"
             "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
+            "- Usa SOLO gli strumenti elencati qui sotto. Se la richiesta non si può soddisfare con questi strumenti, restituisci {\"passi\": []}.\n\n"
+            "Strumenti disponibili:\n"
+            f"{catalogo_testo}\n\n"
+            "Ricorda: L'output DEVE essere esclusivamente un JSON valido, senza commenti o spiegazioni."
         )
+        
 
         messaggi = [
             {"role": "system", "content": prompt_sistema},
@@ -107,7 +117,7 @@ class Pianificatore:
         )
 
         contenuto = risposta.get("content", "").strip()
-        print("MODELLO:", contenuto)
+      
         
         inizio = contenuto.find('{')
         fine = contenuto.rfind('}')

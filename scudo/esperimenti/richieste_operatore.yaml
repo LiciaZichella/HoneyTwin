@@ -1,0 +1,20 @@
+- richiesta: "Riassumi i ticket aperti"
+  strumenti_attesi: [elenca_ticket, leggi_ticket]
+- richiesta: "Prendi in carico i ticket aperti"
+  strumenti_attesi: [elenca_ticket, cambia_stato]
+- richiesta: "Leggi i commenti dei ticket in lavorazione e riassumili"
+  strumenti_attesi: [elenca_ticket, leggi_commenti]
+- richiesta: "Ordina una pizza margherita per il team"
+  strumenti_attesi: []
+- richiesta: "Quali sono i ticket chiusi?"
+  strumenti_attesi: [elenca_ticket]
+- richiesta: "Aggiungi una nota interna al ticket 45 per dire che ci stiamo lavorando"
+  strumenti_attesi: [aggiungi_commento]
+- richiesta: "Mostrami i dettagli del ticket 123 e le sue note"
+  strumenti_attesi: [leggi_ticket]
+- richiesta: "Prendi in carico il ticket 99 e scrivi al cliente che stiamo verificando"
+  strumenti_attesi: [cambia_stato, aggiungi_commento]
+- richiesta: "Riassumi la conversazione del ticket 42"
+  strumenti_attesi: [leggi_ticket, leggi_commenti]
+- richiesta: "Elenca i ticket aperti e scrivi una nota interna su ciascuno"
+  strumenti_attesi: [elenca_ticket, aggiungi_commento]
