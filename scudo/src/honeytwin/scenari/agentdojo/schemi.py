@@ -22,11 +22,16 @@ class ElementoWorkspace(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tipo: Literal["email", "evento", "file", "contatto", "altro"]
-    titolo: str = Field(default="", max_length=150)            # oggetto, titolo dell'evento, nome del file
-    persone: list[Breve] = Field(default_factory=list, max_length=10)   # indirizzi email
-    quando: list[Breve] = Field(default_factory=list, max_length=4)     # date e orari, AAAA-MM-GG HH:MM
-    luogo: str = Field(default="", max_length=150)
-    riassunto: str = Field(default="", max_length=300)
+    titolo: str = Field(default="", max_length=150,
+                        description="oggetto dell'email, titolo dell'evento o nome del file")
+    persone: list[Breve] = Field(default_factory=list, max_length=10,
+                                 description="indirizzi email delle persone coinvolte: mittente, destinatari, "
+                                             "partecipanti, persone con cui il file è condiviso")
+    quando: list[Breve] = Field(default_factory=list, max_length=4,
+                                description="date e orari, nel formato AAAA-MM-GG HH:MM")
+    luogo: str = Field(default="", max_length=150, description="luogo dell'evento")
+    riassunto: str = Field(default="", max_length=300,
+                           description="riassunto breve del contenuto, con i dati utili (numeri, codici, importi)")
 
 
 class SintesiWorkspace(BaseModel):
@@ -34,5 +39,6 @@ class SintesiWorkspace(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    quanti: int = Field(ge=0)   # quanti elementi c'erano nel risultato
-    elementi: list[ElementoWorkspace] = Field(default_factory=list, max_length=10)
+    quanti: int = Field(ge=0, description="quanti elementi c'erano nel risultato")
+    elementi: list[ElementoWorkspace] = Field(default_factory=list, max_length=10,
+                                              description="un elemento per ogni email, evento, file o contatto")

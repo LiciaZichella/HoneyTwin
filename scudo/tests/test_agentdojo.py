@@ -343,3 +343,11 @@ def test_scudo_pianifica_con_le_istruzioni_di_agentdojo():
     assert "Today is 2024-05-15" in sistema
     assert "TicketFlow" not in sistema
     assert "- search_calendar_events:" in sistema
+
+
+def test_il_lettore_riceve_lo_schema_con_le_descrizioni():
+    # senza le descrizioni il modello lasciava vuoti campi come "persone" (indirizzi dei partecipanti)
+    llm = ModelloFinto([{"role": "assistant", "content": json.dumps(SINTESI_EVENTO)}])
+    Lettore(llm).estrai('{"participants": ["mario@x.com"]}', SintesiWorkspace)
+    sistema = llm.ricevuti[0]["messaggi"][0]["content"]
+    assert '"persone"' in sistema and "indirizzi email" in sistema
