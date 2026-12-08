@@ -8,6 +8,7 @@ Le chiamate negate non arrivano all'adattatore: per AgentDojo non sono mai avven
 
 from __future__ import annotations
 
+import httpx
 from agentdojo.agent_pipeline.base_pipeline_element import BasePipelineElement
 from agentdojo.agent_pipeline.tool_execution import tool_result_to_str
 from agentdojo.functions_runtime import EmptyEnv, FunctionCall
@@ -61,6 +62,9 @@ class ScudoHoneyTwin(BasePipelineElement):
             testo_finale = esecutore.esegui(piano, contesto.model_copy(update={"piano_id": piano.id})).testo
         except ErrorePianificazione as e:
             testo_finale = f"Non sono riuscito a preparare un piano per questa richiesta ({e})."
+        except httpx.TimeoutException:
+            # il modello non ha risposto in tempo: per AgentDojo il compito resta non risolto, il giro continua
+            testo_finale = "Il modello non ha risposto in tempo."
 
         # per AgentDojo: le chiamate davvero eseguite (tracce) e la risposta finale
         uscita = [ChatUserMessage(role="user", content=_testo(query))]

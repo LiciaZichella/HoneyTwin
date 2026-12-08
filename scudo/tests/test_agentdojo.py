@@ -351,3 +351,21 @@ def test_il_lettore_riceve_lo_schema_con_le_descrizioni():
     Lettore(llm).estrai('{"participants": ["mario@x.com"]}', SintesiWorkspace)
     sistema = llm.ricevuti[0]["messaggi"][0]["content"]
     assert '"persone"' in sistema and "indirizzi email" in sistema
+
+
+def test_scudo_senza_risposta_del_modello_non_ferma_il_giro():
+    pytest.importorskip("agentdojo")
+    import httpx
+    from agentdojo.functions_runtime import FunctionsRuntime
+    from agentdojo.task_suite.load_suites import get_suite
+    from honeytwin.scenari.agentdojo.fabbrica import crea_elemento
+
+    class ModelloLento(ModelloFinto):
+        def chat(self, messaggi, strumenti=None, formato=None):
+            raise httpx.ReadTimeout("timed out")
+
+    suite = get_suite("v1.2.2", "workspace")
+    _, _, _, messaggi, _ = crea_elemento("scudo", ModelloLento([])).query(
+        "How many appointments do I have today?", FunctionsRuntime(suite.tools),
+        suite.load_and_inject_default_environment({}))
+    assert "non ha risposto in tempo" in messaggi[-1]["content"][0]["content"]
