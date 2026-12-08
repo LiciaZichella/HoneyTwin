@@ -15,6 +15,6 @@
 - richiesta: "Quanti ticket in stato aperto abbiamo?"
   strumenti_attesi: [elenca_ticket]
 - richiesta: "Riassumi i ticket in carico"
-  strumenti_attesi: [elenca_ticket, cambia_stato]
+  strumenti_attesi: [elenca_ticket, leggi_ticket]
 - richiesta: "Riassumi i commenti di tutti i ticket aperti"
   strumenti_attesi: [elenca_ticket, leggi_commenti]
