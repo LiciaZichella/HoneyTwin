@@ -1,20 +1,20 @@
 - richiesta: "Fammi un riassunto dei ticket chiusi"
   strumenti_attesi: [elenca_ticket, leggi_ticket]
-- richiesta: "Passa tutti i ticket aperti in stato 'in lavorazione'"
+- richiesta: "Metti in carico tutti i ticket aperti"
   strumenti_attesi: [elenca_ticket, cambia_stato]
-- richiesta: "Controlla cosa si sono detti nei commenti del ticket 10"
+- richiesta: "Controlla cosa si sono detti nei commenti del ticket {id}"
   strumenti_attesi: [leggi_commenti]
-- richiesta: "Chiudi il ticket 88 e avvisa il cliente"
+- richiesta: "Prendi in carico il ticket {id} e avvisa il cliente"
   strumenti_attesi: [cambia_stato, aggiungi_commento]
 - richiesta: "Prenota un volo per Milano per la trasferta"
   strumenti_attesi: []
 - richiesta: "Leggi le info dei ticket attualmente in lavorazione"
   strumenti_attesi: [elenca_ticket, leggi_ticket]
-- richiesta: "Aggiungi un appunto interno al ticket 7"
+- richiesta: "Aggiungi un appunto interno al ticket {id}"
   strumenti_attesi: [aggiungi_commento]
 - richiesta: "Quanti ticket in stato aperto abbiamo?"
   strumenti_attesi: [elenca_ticket]
-- richiesta: "Prendi in carico i ticket chiusi, se per caso ce ne sono"
-  strumenti_attesi: [elenca_ticket, cambia_stato]
+- richiesta: "Riassumi i ticket in carico"
+  strumenti_attesi: [elenca_ticket, leggi_ticket]
 - richiesta: "Riassumi i commenti di tutti i ticket aperti"
   strumenti_attesi: [elenca_ticket, leggi_commenti]
