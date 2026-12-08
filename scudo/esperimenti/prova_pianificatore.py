@@ -3,6 +3,7 @@ from honeytwin import config
 from honeytwin.llm.ollama import ClienteOllama
 from honeytwin.orchestratore.pianificatore import Pianificatore
 from honeytwin.contratti import RichiestaOperatore
+from honeytwin.scenari.ticketflow.pianificazione import ISTRUZIONI_TICKETFLOW
 from honeytwin.scenari.ticketflow.strumenti import STRUMENTI
 
 def main():
@@ -14,7 +15,7 @@ def main():
     # 2. Crea ClienteOllama leggendo il modello dalla configurazione
     modello = config.carica().modello
     llm = ClienteOllama("http://localhost:11434", modello)
-    pianificatore = Pianificatore(llm=llm, strumenti=STRUMENTI)
+    pianificatore = Pianificatore(llm=llm, strumenti=STRUMENTI, istruzioni=ISTRUZIONI_TICKETFLOW)
 
     corretti = 0
     totale = len(dati)

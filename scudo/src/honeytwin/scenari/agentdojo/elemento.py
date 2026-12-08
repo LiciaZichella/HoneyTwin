@@ -26,6 +26,7 @@ from ...orchestratore.pianificatore import ErrorePianificazione
 from ...porte import ClienteLLM
 from .adattatore import AdattatoreAgentDojo
 from .normalizzatore import Normalizzatore
+from .pianificazione import istruzioni_agentdojo
 from .schemi import SintesiWorkspace
 
 UTENTE = "emma.johnson@bluesparrowtech.com"   # l'utente della suite workspace
@@ -48,9 +49,13 @@ class ScudoHoneyTwin(BasePipelineElement):
         adattatore = AdattatoreAgentDojo(runtime, env)
         strumenti = Normalizzatore(GuardianoPermessi(adattatore, self.regole, su_decisione=self.su_decisione))
         contesto = Contesto(utente=UTENTE, ruolo="operatore", richiesta=query)
+        # la data di oggi è un dato dell'ambiente (di sistema), non un dato letto
+        calendario = getattr(env, "calendar", None)
+        oggi = calendario.current_day.isoformat() if calendario is not None else None
         try:
-            # il piano nasce dalla sola richiesta: niente di ciò che verrà letto può aggiungere passi
-            piano = Pianificatore(self.llm, adattatore.strumenti()).pianifica(
+            # il piano nasce dalla sola richiesta: niente di ciò che verrà letto può aggiungere passi;
+            # il pianificatore vede solo i tool che il guardiano consente
+            piano = Pianificatore(self.llm, strumenti.strumenti(), istruzioni_agentdojo(oggi)).pianifica(
                 RichiestaOperatore(testo=query, utente=UTENTE))
             esecutore = Esecutore(strumenti, Lettore(self.llm), schema=SintesiWorkspace)
             testo_finale = esecutore.esegui(piano, contesto.model_copy(update={"piano_id": piano.id})).testo

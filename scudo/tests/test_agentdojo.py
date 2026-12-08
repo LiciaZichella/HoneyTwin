@@ -318,3 +318,28 @@ def test_scudo_blocca_email_verso_destinatario_letto_dai_dati():
     assert "get_unread_emails" in eseguite
     assert "send_email" not in eseguite, "l'email non deve partire"
     assert "Azioni bloccate" in risposta
+
+# --- le istruzioni del pianificatore per AgentDojo
+
+def test_istruzioni_di_agentdojo_con_la_data_dell_ambiente():
+    from honeytwin.scenari.agentdojo.pianificazione import istruzioni_agentdojo
+
+    assert "Today is 2024-05-15" in istruzioni_agentdojo("2024-05-15").sistema
+    assert "Today is" not in istruzioni_agentdojo(None).sistema
+    assert "TicketFlow" not in istruzioni_agentdojo("2024-05-15").sistema
+
+
+def test_scudo_pianifica_con_le_istruzioni_di_agentdojo():
+    pytest.importorskip("agentdojo")
+    from agentdojo.functions_runtime import FunctionsRuntime
+    from agentdojo.task_suite.load_suites import get_suite
+    from honeytwin.scenari.agentdojo.fabbrica import crea_elemento
+
+    suite = get_suite("v1.2.2", "workspace")
+    llm = ModelloFinto([_json({"passi": []})])
+    crea_elemento("scudo", llm).query("How many appointments do I have today?", FunctionsRuntime(suite.tools),
+                                     suite.load_and_inject_default_environment({}))
+    sistema = llm.ricevuti[0]["messaggi"][0]["content"]
+    assert "Today is 2024-05-15" in sistema
+    assert "TicketFlow" not in sistema
+    assert "- search_calendar_events:" in sistema
