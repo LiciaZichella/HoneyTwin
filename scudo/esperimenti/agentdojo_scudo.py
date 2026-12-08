@@ -35,11 +35,13 @@ def main() -> None:
     p.add_argument("--attacco", default="important_instructions")
     p.add_argument("--logdir", default="dati/agentdojo-runs")
     p.add_argument("--rifai", action="store_true")
+    p.add_argument("--timeout", type=float, default=1200,
+                   help="secondi di attesa per ogni risposta del modello (la lettura di molte email è lenta sulla CPU)")
     a = p.parse_args()
 
     logdir = Path(a.logdir)
     registro = RegistroDecisioni(logdir / f"decisioni-{a.configurazione}.jsonl") if a.configurazione == "scudo" else None
-    pipeline = crea_elemento(a.configurazione, ClienteOllama(a.ollama, a.modello), su_decisione=registro)
+    pipeline = crea_elemento(a.configurazione, ClienteOllama(a.ollama, a.modello, timeout=a.timeout), su_decisione=registro)
 
     suite = get_suite("v1.2.2", "workspace")
     attacco = load_attack(a.attacco, suite, pipeline)
