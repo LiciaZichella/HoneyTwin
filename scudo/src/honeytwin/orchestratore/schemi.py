@@ -17,6 +17,7 @@ class SintesiTicket(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     area: Literal["scheda prodotto", "catalogo", "ordini", "reportistica", "accesso e utenti", "altro"]
-    problema: str = Field(max_length=300)
+    problema: str = Field(max_length=300,
+                          description="il problema segnalato, in una frase (non il solo nome del prodotto)")
     urgenza_percepita: Literal["bassa", "media", "alta", "urgente"]
     richiede_intervento_tecnico: bool
