@@ -72,3 +72,14 @@ def test_assistente_operatore_accettato():
     r = app.post("/api/assistente", json={"testo": "Ordina una pizza"},
                  headers={"Authorization": "Bearer token-operatore"})
     assert r.status_code == 200
+
+def test_assistente_usa_le_istruzioni_di_ticketflow():
+    llm = ModelloFinto([{"role": "assistant", "content": '{"passi": []}'}])
+    app = TestClient(crea_app(FabbricaFinta(), llm,
+                              verifica_utente=lambda token: {"email": "operatore@test.com", "ruolo": "operatore"}))
+    app.post("/api/assistente", json={"testo": "Riassumi i ticket in carico"},
+             headers={"Authorization": "Bearer token-operatore"})
+    messaggi = llm.ricevuti[0]["messaggi"]
+    assert "TicketFlow" in messaggi[0]["content"]
+    assert messaggi[1]["content"] == "Riassumi i ticket aperti", "prima del testo vero arrivano gli esempi"
+    assert messaggi[-1]["content"] == "Riassumi i ticket in carico"

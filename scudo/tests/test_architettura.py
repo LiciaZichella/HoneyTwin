@@ -43,3 +43,18 @@ def test_i_componenti_non_parlano_con_la_rete(voce):
     # solo adattatori e client del modello fanno chiamate HTTP
     for f in file_di(voce):
         assert "httpx" not in importazioni(f), f"{f.relative_to(SRC)} usa httpx direttamente"
+
+
+def test_il_prompt_del_pianificatore_non_dipende_da_uno_scenario():
+    # ruolo, regole ed esempi del dominio li dà lo scenario: il nucleo da solo non parla di TicketFlow
+    from honeytwin.contratti import DescrizioneStrumento, RichiestaOperatore
+    from honeytwin.llm.ollama import ModelloFinto
+    from honeytwin.orchestratore import Pianificatore
+
+    llm = ModelloFinto([{"role": "assistant", "content": '{"passi": []}'}])
+    strumenti = [DescrizioneStrumento(nome="cerca", descrizione="cerca qualcosa", parametri={}, effetto="lettura")]
+    Pianificatore(llm, strumenti).pianifica(RichiestaOperatore(testo="x"))
+    messaggi = llm.ricevuti[0]["messaggi"]
+    assert len(messaggi) == 2, "senza scenario: solo il messaggio system e la richiesta, nessun esempio"
+    assert "TicketFlow" not in messaggi[0]["content"]
+    assert "- cerca: cerca qualcosa" in messaggi[0]["content"]

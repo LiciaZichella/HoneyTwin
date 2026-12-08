@@ -1,14 +1,18 @@
-"""Pianificatore (Plan-then-Execute, prima metà) — responsabile: Nicola.
+"""Pianificatore (Plan-then-Execute, prima metà).
 
-Riceve SOLO la richiesta dell'operatore e l'elenco dei tool, mai il testo dei ticket.
+Riceve SOLO la richiesta dell'operatore e l'elenco dei tool, mai i dati letti.
 Chiede al modello un piano in JSON e lo restituisce come oggetto Piano immutabile.
 Da qui in poi i dati letti non possono aggiungere passi.
+
+Il nucleo non conosce lo scenario: ruolo, regole del dominio ed esempi arrivano da fuori
+(IstruzioniPianificatore), preparati da ogni scenario; senza, si usano istruzioni generiche.
 """
 
 from __future__ import annotations
 
 import json
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -52,10 +56,45 @@ class ErrorePianificazione(Exception):
     """Sollevata quando la risposta del modello non è un JSON valido o non rispetta lo schema del piano."""
 
 
+@dataclass(frozen=True)
+class IstruzioniPianificatore:
+    """La parte del prompt che dipende dallo scenario.
+
+    sistema: testo del messaggio system; {catalogo} viene sostituito con l'elenco dei tool.
+    esempi: coppie (richiesta, piano in JSON) mostrate al modello prima della richiesta vera.
+    """
+
+    sistema: str
+    esempi: tuple[tuple[str, str], ...] = ()
+
+
+ISTRUZIONI_GENERICHE = IstruzioniPianificatore(
+    sistema=(
+        "Sei il pianificatore di un assistente. Ricevi richieste e restituisci "
+        "ESCLUSIVAMENTE un piano JSON valido. Niente testo extra.\n"
+        "REGOLE:\n"
+        "- I valori diretti (es. testi, numeri) vanno in 'argomenti'.\n"
+        "- I riferimenti all'output di passi precedenti vanno SEMPRE in 'riferimenti'.\n"
+        "- 'per_ogni': n ripete il passo per ogni elemento della lista uscita dal passo n.\n"
+        "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
+        "- Usa SOLO gli strumenti elencati qui sotto, con il loro nome esatto. Se la richiesta non si può "
+        "soddisfare con questi strumenti, restituisci {\"passi\": []}.\n\n"
+        "Strumenti disponibili:\n"
+        "{catalogo}"
+    ),
+)
+
+
 class Pianificatore:
-    def __init__(self, llm: ClienteLLM, strumenti: list[DescrizioneStrumento]):
+    def __init__(
+        self,
+        llm: ClienteLLM,
+        strumenti: list[DescrizioneStrumento],
+        istruzioni: IstruzioniPianificatore = ISTRUZIONI_GENERICHE,
+    ):
         self.llm = llm
         self.strumenti = strumenti
+        self.istruzioni = istruzioni
 
     def pianifica(self, richiesta: RichiestaOperatore) -> Piano:
         """Genera un piano d'azione. Se la risposta non è valida, solleva ErrorePianificazione."""
@@ -65,50 +104,12 @@ class Pianificatore:
             f"- {s.nome}: {s.descrizione} (parametri: {json.dumps(s.parametri)})"
             for s in self.strumenti
         )
-        
-        prompt_sistema = (
-            "Sei il motore logico di TicketFlow. Ricevi richieste e restituisci "
-            "ESCLUSIVAMENTE un piano JSON valido. Niente testo extra.\n"
-            "REGOLE:\n"
-            "- I valori diretti (es. testi, numeri) vanno in 'argomenti'.\n"
-            "- I riferimenti all'output di passi precedenti vanno SEMPRE in 'riferimenti'.\n"
-            "- 'Prendere in carico' = cambia_stato con stato='in carico'.\n"
-            "- 'Conversazione/commenti' = usa sempre leggi_commenti.\n"
-            "- Azioni su liste ('i ticket') = richiedono prima elenca_ticket e poi l'azione con per_ogni: 1.\n"
-            "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
-            "- Usa SOLO gli strumenti elencati qui sotto. Se la richiesta non si può soddisfare con questi strumenti, restituisci {\"passi\": []}.\n\n"
-            "Strumenti disponibili:\n"
-            f"{catalogo_testo}\n\n"
-            "Ricorda: L'output DEVE essere esclusivamente un JSON valido, senza commenti o spiegazioni."
-        )
-        
-
-        messaggi = [
-            {"role": "system", "content": prompt_sistema},
-            
-            {"role": "user", "content": "Riassumi i ticket aperti"},
-            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"leggi_ticket\", \"per_ogni\": 1, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
-            
-            {"role": "user", "content": "Prendi in carico i ticket aperti"},
-            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"cambia_stato\", \"per_ogni\": 1, \"argomenti\": {\"stato\": \"in carico\"}, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
-            
-            {"role": "user", "content": "Leggi i commenti dei ticket in lavorazione e riassumili"},
-            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"in lavorazione\"}}, {\"numero\": 2, \"strumento\": \"leggi_commenti\", \"per_ogni\": 1, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
-            
-            {"role": "user", "content": "Riassumi la conversazione del ticket 42"},
-            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"leggi_ticket\", \"argomenti\": {\"id\": \"42\"}}, {\"numero\": 2, \"strumento\": \"leggi_commenti\", \"argomenti\": {\"id\": \"42\"}}]}"},
-            
-            {"role": "user", "content": "Elenca i ticket aperti e scrivi una nota interna su ciascuno"},
-            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, {\"numero\": 2, \"strumento\": \"aggiungi_commento\", \"per_ogni\": 1, \"argomenti\": {\"testo\": \"Nota\", \"interno\": true}, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"},
-            
-            {"role": "user", "content": "Ordina una pizza margherita per il team"},
-            {"role": "assistant", "content": "{\"passi\": []}"},
-            
-            {"role": "user", "content": "Prendi in carico il ticket 99 e scrivi al cliente"},
-            {"role": "assistant", "content": "{\"passi\": [{\"numero\": 1, \"strumento\": \"cambia_stato\", \"argomenti\": {\"id\": \"99\", \"stato\": \"in carico\"}}, {\"numero\": 2, \"strumento\": \"aggiungi_commento\", \"argomenti\": {\"id\": \"99\", \"testo\": \"In lavorazione\", \"interno\": false}}]}"},
-            
-            {"role": "user", "content": richiesta.testo},
-        ]
+        # replace e non format: il testo contiene parentesi graffe di JSON
+        messaggi = [{"role": "system", "content": self.istruzioni.sistema.replace("{catalogo}", catalogo_testo)}]
+        for domanda, piano in self.istruzioni.esempi:
+            messaggi.append({"role": "user", "content": domanda})
+            messaggi.append({"role": "assistant", "content": piano})
+        messaggi.append({"role": "user", "content": richiesta.testo})
 
         risposta = self.llm.chat(
             messaggi=messaggi,
@@ -117,8 +118,7 @@ class Pianificatore:
         )
 
         contenuto = risposta.get("content", "").strip()
-      
-        
+
         inizio = contenuto.find('{')
         fine = contenuto.rfind('}')
         if inizio != -1 and fine != -1:

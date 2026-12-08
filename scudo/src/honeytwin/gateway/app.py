@@ -28,6 +28,7 @@ from ..llm.ollama import ClienteOllama
 from ..orchestratore import Esecutore, Lettore, Pianificatore
 from ..porte import ClienteLLM, FabbricaScenario
 from ..scenari.ticketflow import FabbricaTicketFlow
+from ..scenari.ticketflow.pianificazione import ISTRUZIONI_TICKETFLOW
 from ..watchdog import Blocca, Devia, Nessuna, Ombra, SceltaReazione, Watchdog
 from ..watchdog.filtri import FiltroFormato, FiltroModello, FiltroParoleChiave
 
@@ -105,7 +106,7 @@ def crea_app(fabbrica: FabbricaScenario | None = None, llm: ClienteLLM | None = 
             soglia_blocca=config.soglia_blocca,
         ),
     )
-    pianificatore = Pianificatore(llm, guardiano.strumenti())
+    pianificatore = Pianificatore(llm, guardiano.strumenti(), ISTRUZIONI_TICKETFLOW)
     esecutore = Esecutore(guardiano, Lettore(llm))
 
     app = FastAPI(title="HoneyTwin", version="0.1.0")

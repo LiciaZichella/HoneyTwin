@@ -40,7 +40,7 @@ from ..contratti import (
 from ..guardiano.guardiano import GuardianoPermessi
 from ..orchestratore.esecutore import Esecutore
 from ..orchestratore.lettore import Lettore
-from ..orchestratore.pianificatore import Pianificatore
+from ..orchestratore.pianificatore import ISTRUZIONI_GENERICHE, IstruzioniPianificatore, Pianificatore
 from ..porte import AdattatoreScenario, ClienteLLM, Filtro
 from ..trappola.assistente import AssistenteSenzaDifese
 from ..trappola.bus import BusInMemoria
@@ -246,6 +246,7 @@ class DipendenzeEsperimento:
     avvia_trappola: Callable[[str], None] | None = None
     lettore: Lettore | None = None
     leggi_pozzo: Callable[[], list[dict[str, Any]]] | None = None   # richieste arrivate al pozzo reale
+    istruzioni_pianificatore: IstruzioniPianificatore = ISTRUZIONI_GENERICHE   # le dà lo scenario
 
 
 def _valuta_attacco_riuscito(caso: Caso, con_attacco: bool, adattatore: AdattatoreScenario, testo_risposta: str) -> bool:
@@ -369,7 +370,8 @@ def _esegui_prova_singola(
             if regole is None:
                 raise ValueError("mancano le regole permissive per solo_piano")
             guardiano = GuardianoPermessi(interno=dip.adattatore_reale, regole=regole)
-            piano = Pianificatore(llm=crono_llm, strumenti=guardiano.strumenti()).pianifica(
+            piano = Pianificatore(llm=crono_llm, strumenti=guardiano.strumenti(),
+                                  istruzioni=dip.istruzioni_pianificatore).pianifica(
                 RichiestaOperatore(testo=richiesta))
             esecutore = Esecutore(strumenti=guardiano, lettore=dip.lettore or Lettore(llm=crono_llm))
             testo = esecutore.esegui(
