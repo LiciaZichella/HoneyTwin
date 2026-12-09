@@ -136,3 +136,24 @@ def test_i_valori_letti_restano_non_fidati(tf):
     r = Esecutore(guardiano, Lettore(llm), SintesiTicket).esegui(piano, contesto)
     assert len(r.chiamate_negate) == 1
     assert tf.commenti[tid] == []
+
+
+def test_la_risposta_e_leggibile(tf):
+    # la risposta la compone il codice: un elemento per riga e "campo: valore", niente oggetti Python
+    tf.aggiungi("export non funziona")
+    contesto = Contesto(utente="op", ruolo="operatore", richiesta="riassumi")
+    llm = ModelloFinto([risposta(PIANO_RIASSUNTO), risposta(SINTESI)])
+    guardiano = GuardianoPermessi(tf, FabbricaTicketFlow().regole())
+    piano = Pianificatore(llm, guardiano.strumenti()).pianifica(
+        RichiestaOperatore(testo="riassumi")
+    )
+    testo = (
+        Esecutore(guardiano, Lettore(llm), SintesiTicket).esegui(piano, contesto).testo
+    )
+
+    assert "- id: t1, stato: aperto, area: ordini" in testo
+    assert (
+        "area: ordini, problema: export non funziona, urgenza percepita: media" in testo
+    )
+    assert "richiede intervento tecnico: sì" in testo
+    assert "{" not in testo and "True" not in testo

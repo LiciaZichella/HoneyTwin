@@ -24,6 +24,32 @@ from .lettore import ErroreLettura, Lettore
 from .schemi import SintesiGenerica
 
 
+def _valore_leggibile(valore: Any) -> str:
+    if isinstance(valore, bool):
+        return "sì" if valore else "no"
+    if valore is None:
+        return "-"
+    return str(valore)
+
+
+def _in_testo(dati: Any) -> str:
+    """Rende leggibile il risultato di un passo per l'operatore: un elemento per riga,
+    ogni campo come "nome: valore". Lo fa il codice, non il modello, quindi il testo
+    dei ticket non può aggiungere niente oltre ai valori dei campi."""
+    if isinstance(dati, list):
+        if not dati:
+            return "(nessun risultato)"
+        return "\n".join(
+            "- " + _in_testo(elemento).replace("\n", "\n  ") for elemento in dati
+        )
+    if isinstance(dati, dict):
+        return ", ".join(
+            f"{str(nome).strip('_').replace('_', ' ')}: {_valore_leggibile(valore)}"
+            for nome, valore in dati.items()
+        )
+    return _valore_leggibile(dati)
+
+
 class Esecutore:
     def __init__(
         self,
@@ -126,13 +152,13 @@ class Esecutore:
                         schema=self.schema,
                     )
                     dump = sintesi.model_dump()
-                    testo_sintesi.append(str(dump))
+                    testo_sintesi.append(_in_testo(dump))
                     return (dump, prov)
                 except ErroreLettura:
                     testo_sintesi.append("dato non leggibile")
                     return ("dato non leggibile", prov)
             else:
-                testo_sintesi.append(str(dati))
+                testo_sintesi.append(_in_testo(dati))
                 return (dati, prov)
 
         for passo in piano.passi:

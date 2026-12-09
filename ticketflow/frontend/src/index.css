@@ -526,6 +526,11 @@ textarea {
   overflow-x: auto;
   padding-bottom: 8px;
 }
+
+/* pannello dell'assistente: staccato dalla board che segue */
+.pannello-assistente {
+  margin-bottom: 32px;
+}
 .colonna {
   flex: 1;
   min-width: 160px;
