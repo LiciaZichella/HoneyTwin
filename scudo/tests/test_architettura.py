@@ -58,3 +58,14 @@ def test_il_prompt_del_pianificatore_non_dipende_da_uno_scenario():
     assert len(messaggi) == 2, "senza scenario: solo il messaggio system e la richiesta, nessun esempio"
     assert "TicketFlow" not in messaggi[0]["content"]
     assert "- cerca: cerca qualcosa" in messaggi[0]["content"]
+
+
+def test_lo_schema_predefinito_del_lettore_non_dipende_da_uno_scenario():
+    # lo schema dei ticket sta nello scenario TicketFlow: l'esecutore da solo usa uno schema generico
+    import inspect
+
+    from honeytwin.orchestratore import Esecutore
+
+    schema = inspect.signature(Esecutore).parameters["schema"].default
+    assert schema.__module__.startswith("honeytwin.orchestratore")
+    assert list(schema.model_fields) == ["riassunto"]
