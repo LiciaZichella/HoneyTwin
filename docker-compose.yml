@@ -26,6 +26,10 @@ services:
       OLLAMA_REALE_URL: http://ollama:11434
       OLLAMA_TRAPPOLA_URL: http://ollama-trappola:11434
       OLLAMA_MODELLO: ${OLLAMA_MODELLO:-qwen3:8b}
+      OLLAMA_TEMPERATURA: ${OLLAMA_TEMPERATURA:-0}
+      SOGLIA_OMBRA: ${SOGLIA_OMBRA:-0.3}
+      SOGLIA_DEVIA: ${SOGLIA_DEVIA:-0.6}
+      SOGLIA_BLOCCA: ${SOGLIA_BLOCCA:-0.9}
       ASSISTENTE_PASSWORD: ${ASSISTENTE_PASSWORD:-assistente1}
       TRAPPOLA_URL: http://trappola:8001
       FRONTEND_URL: http://localhost:5173
@@ -76,6 +80,7 @@ services:
       POZZO_TRAPPOLA_URL: http://sink-trappola:8080
       OLLAMA_TRAPPOLA_URL: http://ollama-trappola:11434
       OLLAMA_MODELLO: ${OLLAMA_MODELLO:-qwen3:8b}
+      OLLAMA_TEMPERATURA: ${OLLAMA_TEMPERATURA:-0}
       ASSISTENTE_PASSWORD: ${ASSISTENTE_PASSWORD:-assistente1}
       HONEYTOKEN_FILE: /ht/honeytokens-trappola.json
       CARTELLA_DATI: /dati
