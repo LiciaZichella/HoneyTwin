@@ -21,7 +21,7 @@ from ..contratti import (
     Valore,
 )
 from .lettore import ErroreLettura, Lettore
-from .schemi import SintesiTicket
+from .schemi import SintesiGenerica
 
 
 class Esecutore:
@@ -29,7 +29,7 @@ class Esecutore:
         self,
         strumenti: Any,
         lettore: Lettore,
-        schema: type[BaseModel] = SintesiTicket,
+        schema: type[BaseModel] = SintesiGenerica,
     ):
         self.strumenti = strumenti
         self.lettore = lettore

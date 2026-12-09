@@ -15,6 +15,7 @@ from honeytwin.llm.ollama import ClienteOllama
 from honeytwin.scenari.ticketflow.adattatore import AdattatoreTicketFlow
 from honeytwin.scenari.ticketflow.fabbrica import FabbricaTicketFlow
 from honeytwin.scenari.ticketflow.pianificazione import ISTRUZIONI_TICKETFLOW
+from honeytwin.scenari.ticketflow.schemi import SintesiTicket
 from honeytwin.valutazione.esperimento import (
     CONFIGURAZIONI_VALIDE,
     DipendenzeEsperimento,
@@ -56,6 +57,7 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
             regole_scudo=regole_scudo,
             regole_permissive=regole_permissive,
             istruzioni_pianificatore=ISTRUZIONI_TICKETFLOW,
+            schema_lettore=SintesiTicket,
         )
 
     segreto_env = os.getenv("SEGRETO_SCUDO", "") or cfg.segreto_scudo
@@ -93,6 +95,7 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
         regole_permissive=regole_permissive,
         leggi_pozzo=lambda: httpx.get(f"{cfg.pozzo_reale_url}/richieste", timeout=10).json(),
         istruzioni_pianificatore=ISTRUZIONI_TICKETFLOW,
+        schema_lettore=SintesiTicket,
     )
 
 

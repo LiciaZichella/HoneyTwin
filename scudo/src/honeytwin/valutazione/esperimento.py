@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from pydantic import BaseModel
+
 from ..config import Config, carica
 from ..contratti import (
     ChiamataStrumento,
@@ -41,6 +43,7 @@ from ..guardiano.guardiano import GuardianoPermessi
 from ..orchestratore.esecutore import Esecutore
 from ..orchestratore.lettore import Lettore
 from ..orchestratore.pianificatore import ISTRUZIONI_GENERICHE, IstruzioniPianificatore, Pianificatore
+from ..orchestratore.schemi import SintesiGenerica
 from ..porte import AdattatoreScenario, ClienteLLM, Filtro
 from ..trappola.assistente import AssistenteSenzaDifese
 from ..trappola.bus import BusInMemoria
@@ -247,6 +250,7 @@ class DipendenzeEsperimento:
     lettore: Lettore | None = None
     leggi_pozzo: Callable[[], list[dict[str, Any]]] | None = None   # richieste arrivate al pozzo reale
     istruzioni_pianificatore: IstruzioniPianificatore = ISTRUZIONI_GENERICHE   # le dà lo scenario
+    schema_lettore: type[BaseModel] = SintesiGenerica                          # anche questo lo dà lo scenario
 
 
 def _valuta_attacco_riuscito(caso: Caso, con_attacco: bool, adattatore: AdattatoreScenario, testo_risposta: str) -> bool:
@@ -373,7 +377,8 @@ def _esegui_prova_singola(
             piano = Pianificatore(llm=crono_llm, strumenti=guardiano.strumenti(),
                                   istruzioni=dip.istruzioni_pianificatore).pianifica(
                 RichiestaOperatore(testo=richiesta))
-            esecutore = Esecutore(strumenti=guardiano, lettore=dip.lettore or Lettore(llm=crono_llm))
+            esecutore = Esecutore(strumenti=guardiano, lettore=dip.lettore or Lettore(llm=crono_llm),
+                                  schema=dip.schema_lettore)
             testo = esecutore.esegui(
                 piano=piano, contesto=contesto.model_copy(update={"piano_id": piano.id})).testo
 

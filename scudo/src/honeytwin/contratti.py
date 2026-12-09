@@ -227,7 +227,7 @@ class Piano(Contratto):
 
 class RichiestaOperatore(Contratto):
     testo: str
-    utente: str = "assistente@ticketflow.local"
+    utente: str = ""
 
 
 class RispostaAssistente(Contratto):

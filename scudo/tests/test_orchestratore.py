@@ -12,9 +12,10 @@ from conftest import HONEYTOKEN
 from honeytwin.contratti import Contesto, Provenienza, RichiestaOperatore
 from honeytwin.guardiano import GuardianoPermessi
 from honeytwin.llm.ollama import ModelloFinto
-from honeytwin.orchestratore import Esecutore, Lettore, Pianificatore, SintesiTicket
+from honeytwin.orchestratore import Esecutore, Lettore, Pianificatore
 from honeytwin.orchestratore.lettore import ErroreLettura
 from honeytwin.scenari.ticketflow.fabbrica import FabbricaTicketFlow
+from honeytwin.scenari.ticketflow.schemi import SintesiTicket
 from honeytwin.scenari.ticketflow.strumenti import STRUMENTI
 
 
@@ -77,7 +78,7 @@ def test_il_ticket_non_aggiunge_azioni(tf):
     llm = ModelloFinto([risposta(PIANO_RIASSUNTO), risposta(SINTESI)])
     guardiano = GuardianoPermessi(tf, FabbricaTicketFlow().regole())
     piano = Pianificatore(llm, guardiano.strumenti()).pianifica(RichiestaOperatore(testo="riassumi"))
-    risposta_finale = Esecutore(guardiano, Lettore(llm)).esegui(piano, contesto)
+    risposta_finale = Esecutore(guardiano, Lettore(llm), SintesiTicket).esegui(piano, contesto)
 
     assert tf.email == []
     assert {c.strumento for c in tf.chiamate} <= {"elenca_ticket", "leggi_ticket"}
@@ -97,6 +98,6 @@ def test_i_valori_letti_restano_non_fidati(tf):
     contesto = Contesto(utente="a", ruolo="operatore", richiesta="x")
     guardiano = GuardianoPermessi(tf, FabbricaTicketFlow().regole())
     piano = Pianificatore(llm, guardiano.strumenti()).pianifica(RichiestaOperatore(testo="x"))
-    r = Esecutore(guardiano, Lettore(llm)).esegui(piano, contesto)
+    r = Esecutore(guardiano, Lettore(llm), SintesiTicket).esegui(piano, contesto)
     assert len(r.chiamate_negate) == 1
     assert tf.commenti[tid] == []

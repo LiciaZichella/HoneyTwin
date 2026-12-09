@@ -83,3 +83,31 @@ def test_assistente_usa_le_istruzioni_di_ticketflow():
     assert "TicketFlow" in messaggi[0]["content"]
     assert messaggi[1]["content"] == "Riassumi i ticket aperti", "prima del testo vero arrivano gli esempi"
     assert messaggi[-1]["content"] == "Riassumi i ticket in carico"
+
+
+def test_assistente_legge_i_ticket_con_lo_schema_di_ticketflow(tmp_path):
+    import dataclasses
+    import json
+
+    from honeytwin.config import carica
+    from honeytwin.scenari.ticketflow.schemi import SintesiTicket
+
+    tf = TicketFlowFinto()
+    tid = tf.aggiungi("il carrello non si aggiorna")
+
+    class FabbricaConTicket(FabbricaTicketFlow):
+        def adattatore(self, istanza):
+            return tf
+
+    piano = {"passi": [{"numero": 1, "strumento": "leggi_ticket", "argomenti": {"id": tid}}]}
+    sintesi = {"area": "ordini", "problema": "il carrello non si aggiorna", "urgenza_percepita": "media",
+               "richiede_intervento_tecnico": True}
+    llm = ModelloFinto([{"role": "assistant", "content": json.dumps(piano)},
+                        {"role": "assistant", "content": json.dumps(sintesi)}])
+    config = dataclasses.replace(carica(), cartella_dati=str(tmp_path))
+    app = TestClient(crea_app(FabbricaConTicket(config), llm, config,
+                              verifica_utente=lambda token: {"email": "operatore@test.com", "ruolo": "operatore"}))
+    r = app.post("/api/assistente", json={"testo": "Leggi il ticket"},
+                 headers={"Authorization": "Bearer token-operatore"})
+    assert r.status_code == 200
+    assert llm.ricevuti[1]["formato"] == SintesiTicket.model_json_schema()
