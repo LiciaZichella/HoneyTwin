@@ -144,7 +144,7 @@ function BoardOperatore({ onApriTicket, utente }) {
       </div>
 
       {SCUDO_ATTIVO && (
-        <div className="card">
+        <div className="card pannello-assistente">
           <h3>Chiedi all'assistente</h3>
           <textarea
             placeholder="Es. riassumi i ticket aperti"
