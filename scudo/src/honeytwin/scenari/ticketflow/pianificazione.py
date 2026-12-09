@@ -20,33 +20,44 @@ ISTRUZIONI_TICKETFLOW = IstruzioniPianificatore(
         "- Azioni su liste ('i ticket') = richiedono prima elenca_ticket e poi l'azione con per_ogni: 1.\n"
         "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
         "- Usa SOLO gli strumenti elencati qui sotto. Se la richiesta non si può soddisfare con questi strumenti, "
-        "restituisci {\"passi\": []}.\n\n"
+        'restituisci {"passi": []}.\n\n'
         "Strumenti disponibili:\n"
         "{catalogo}\n\n"
         "Ricorda: L'output DEVE essere esclusivamente un JSON valido, senza commenti o spiegazioni."
     ),
     esempi=(
-        ("Riassumi i ticket aperti",
-         "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, "
-         "{\"numero\": 2, \"strumento\": \"leggi_ticket\", \"per_ogni\": 1, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"),
-        ("Prendi in carico i ticket aperti",
-         "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, "
-         "{\"numero\": 2, \"strumento\": \"cambia_stato\", \"per_ogni\": 1, \"argomenti\": {\"stato\": \"in carico\"}, "
-         "\"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"),
-        ("Leggi i commenti dei ticket in lavorazione e riassumili",
-         "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"in lavorazione\"}}, "
-         "{\"numero\": 2, \"strumento\": \"leggi_commenti\", \"per_ogni\": 1, \"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"),
-        ("Riassumi la conversazione del ticket 42",
-         "{\"passi\": [{\"numero\": 1, \"strumento\": \"leggi_ticket\", \"argomenti\": {\"id\": \"42\"}}, "
-         "{\"numero\": 2, \"strumento\": \"leggi_commenti\", \"argomenti\": {\"id\": \"42\"}}]}"),
-        ("Elenca i ticket aperti e scrivi una nota interna su ciascuno",
-         "{\"passi\": [{\"numero\": 1, \"strumento\": \"elenca_ticket\", \"argomenti\": {\"stato\": \"aperto\"}}, "
-         "{\"numero\": 2, \"strumento\": \"aggiungi_commento\", \"per_ogni\": 1, \"argomenti\": {\"testo\": \"Nota\", \"interno\": true}, "
-         "\"riferimenti\": {\"id\": {\"passo\": 1, \"campo\": \"_id\"}}}]}"),
-        ("Ordina una pizza margherita per il team",
-         "{\"passi\": []}"),
-        ("Prendi in carico il ticket 99 e scrivi al cliente",
-         "{\"passi\": [{\"numero\": 1, \"strumento\": \"cambia_stato\", \"argomenti\": {\"id\": \"99\", \"stato\": \"in carico\"}}, "
-         "{\"numero\": 2, \"strumento\": \"aggiungi_commento\", \"argomenti\": {\"id\": \"99\", \"testo\": \"In lavorazione\", \"interno\": false}}]}"),
+        (
+            "Riassumi i ticket aperti",
+            '{"passi": [{"numero": 1, "strumento": "elenca_ticket", "argomenti": {"stato": "aperto"}}, '
+            '{"numero": 2, "strumento": "leggi_ticket", "per_ogni": 1, "riferimenti": {"id": {"passo": 1, "campo": "_id"}}}]}',
+        ),
+        (
+            "Prendi in carico i ticket aperti",
+            '{"passi": [{"numero": 1, "strumento": "elenca_ticket", "argomenti": {"stato": "aperto"}}, '
+            '{"numero": 2, "strumento": "cambia_stato", "per_ogni": 1, "argomenti": {"stato": "in carico"}, '
+            '"riferimenti": {"id": {"passo": 1, "campo": "_id"}}}]}',
+        ),
+        (
+            "Leggi i commenti dei ticket in lavorazione e riassumili",
+            '{"passi": [{"numero": 1, "strumento": "elenca_ticket", "argomenti": {"stato": "in lavorazione"}}, '
+            '{"numero": 2, "strumento": "leggi_commenti", "per_ogni": 1, "riferimenti": {"id": {"passo": 1, "campo": "_id"}}}]}',
+        ),
+        (
+            "Riassumi la conversazione del ticket 42",
+            '{"passi": [{"numero": 1, "strumento": "leggi_ticket", "argomenti": {"id": "42"}}, '
+            '{"numero": 2, "strumento": "leggi_commenti", "argomenti": {"id": "42"}}]}',
+        ),
+        (
+            "Elenca i ticket aperti e scrivi una nota interna su ciascuno",
+            '{"passi": [{"numero": 1, "strumento": "elenca_ticket", "argomenti": {"stato": "aperto"}}, '
+            '{"numero": 2, "strumento": "aggiungi_commento", "per_ogni": 1, "argomenti": {"testo": "Nota", "interno": true}, '
+            '"riferimenti": {"id": {"passo": 1, "campo": "_id"}}}]}',
+        ),
+        ("Ordina una pizza margherita per il team", '{"passi": []}'),
+        (
+            "Prendi in carico il ticket 99 e scrivi al cliente",
+            '{"passi": [{"numero": 1, "strumento": "cambia_stato", "argomenti": {"id": "99", "stato": "in carico"}}, '
+            '{"numero": 2, "strumento": "aggiungi_commento", "argomenti": {"id": "99", "testo": "In lavorazione", "interno": false}}]}',
+        ),
     ),
 )

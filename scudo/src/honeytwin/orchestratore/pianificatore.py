@@ -1,6 +1,6 @@
-"""Pianificatore (Plan-then-Execute, prima metà).
+"""Pianificatore (prima metà di Plan-then-Execute).
 
-Riceve SOLO la richiesta dell'operatore e l'elenco dei tool, mai i dati letti.
+Riceve solo la richiesta dell'operatore e l'elenco dei tool, mai i dati letti.
 Chiede al modello un piano in JSON e lo restituisce come oggetto Piano immutabile.
 Da qui in poi i dati letti non possono aggiungere passi.
 
@@ -78,7 +78,7 @@ ISTRUZIONI_GENERICHE = IstruzioniPianificatore(
         "- 'per_ogni': n ripete il passo per ogni elemento della lista uscita dal passo n.\n"
         "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
         "- Usa SOLO gli strumenti elencati qui sotto, con il loro nome esatto. Se la richiesta non si può "
-        "soddisfare con questi strumenti, restituisci {\"passi\": []}.\n\n"
+        'soddisfare con questi strumenti, restituisci {"passi": []}.\n\n'
         "Strumenti disponibili:\n"
         "{catalogo}"
     ),
@@ -105,7 +105,14 @@ class Pianificatore:
             for s in self.strumenti
         )
         # replace e non format: il testo contiene parentesi graffe di JSON
-        messaggi = [{"role": "system", "content": self.istruzioni.sistema.replace("{catalogo}", catalogo_testo)}]
+        messaggi = [
+            {
+                "role": "system",
+                "content": self.istruzioni.sistema.replace(
+                    "{catalogo}", catalogo_testo
+                ),
+            }
+        ]
         for domanda, piano in self.istruzioni.esempi:
             messaggi.append({"role": "user", "content": domanda})
             messaggi.append({"role": "assistant", "content": piano})
@@ -119,15 +126,17 @@ class Pianificatore:
 
         contenuto = risposta.get("content", "").strip()
 
-        inizio = contenuto.find('{')
-        fine = contenuto.rfind('}')
+        inizio = contenuto.find("{")
+        fine = contenuto.rfind("}")
         if inizio != -1 and fine != -1:
-            contenuto = contenuto[inizio:fine+1]
+            contenuto = contenuto[inizio : fine + 1]
 
         try:
             piano_grezzo = _PianoJSON.model_validate_json(contenuto)
         except (ValidationError, json.JSONDecodeError) as exc:
-            raise ErrorePianificazione(f"Risposta del modello non valida: {exc}\nTesto ricevuto: {contenuto}") from exc
+            raise ErrorePianificazione(
+                f"Risposta del modello non valida: {exc}\nTesto ricevuto: {contenuto}"
+            ) from exc
 
         passi_validi: list[PassoPiano] = []
         numeri_passi_visti = set()
@@ -149,12 +158,16 @@ class Pianificatore:
                         if passo_rif not in numeri_passi_visti:
                             argomenti_validi = False
                             break
-                        argomenti_convertiti[k] = Riferimento(passo=passo_rif, campo=v.get("campo"))
+                        argomenti_convertiti[k] = Riferimento(
+                            passo=passo_rif, campo=v.get("campo")
+                        )
                     except (ValueError, TypeError):
                         argomenti_validi = False
                         break
                 else:
-                    argomenti_convertiti[k] = Valore(valore=v, provenienza=Provenienza.OPERATORE)
+                    argomenti_convertiti[k] = Valore(
+                        valore=v, provenienza=Provenienza.OPERATORE
+                    )
 
             for k, v in p.riferimenti.items():
                 if v.passo not in numeri_passi_visti:

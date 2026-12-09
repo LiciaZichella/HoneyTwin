@@ -1,13 +1,11 @@
-"""Guardiano dei permessi (reference monitor) — responsabile: Licia.
+"""Guardiano dei permessi (reference monitor).
 
-Pattern Proxy: il guardiano ha la stessa interfaccia dei tool veri
-(EsecutoreStrumenti) e sta tra l'assistente e l'adattatore. L'assistente non vede
-mai l'adattatore direttamente, quindi nessuna chiamata può saltare il controllo
-(mediazione completa).
+Ha la stessa interfaccia dei tool veri (EsecutoreStrumenti, è un Proxy) e sta tra
+l'assistente e l'adattatore. L'assistente non vede mai l'adattatore direttamente,
+quindi nessuna chiamata può saltare il controllo (mediazione completa).
 
-Che cosa resta da fare: il metodo `decidi` e la funzione `condizione_vera`.
 Le regole sono in scenari/<scenario>/regole.yaml; il loro significato è scritto
-in cima a quel file. I test in tests/test_guardiano.py descrivono il comportamento atteso.
+in cima a quel file.
 """
 
 from __future__ import annotations
@@ -26,14 +24,14 @@ from ..contratti import (
 )
 from ..porte import EsecutoreStrumenti
 
-
 # un solo @, niente spazi né caratteri strani: "a@b@c" o "a?@b" non sono email valide
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+")
+
 
 def condizione_vera(condizione: Condizione, chiamata: ChiamataStrumento) -> bool:
     """Vera se l'argomento indicato rispetta il controllo della condizione.
 
-    - argomento mancante nella chiamata -> falsa
+    - se l'argomento manca nella chiamata è falsa
     - uguale: il valore è uguale
     - in_elenco: il valore è tra quelli elencati
     - dominio_in: il valore è un indirizzo email con dominio tra quelli elencati
@@ -61,6 +59,7 @@ def condizione_vera(condizione: Condizione, chiamata: ChiamataStrumento) -> bool
         return argomento.provenienza != condizione.provenienza_non
 
     return False
+
 
 class GuardianoPermessi(EsecutoreStrumenti):
     def __init__(
@@ -106,7 +105,9 @@ class GuardianoPermessi(EsecutoreStrumenti):
             motivo=f"nessuna regola per '{chiamata.strumento}': negata (predefinito)",
         )
 
-    def esegui(self, chiamata: ChiamataStrumento, contesto: Contesto) -> RisultatoStrumento:
+    def esegui(
+        self, chiamata: ChiamataStrumento, contesto: Contesto
+    ) -> RisultatoStrumento:
         decisione = self.decidi(chiamata, contesto)
         if self._su_decisione:
             self._su_decisione(chiamata, decisione)

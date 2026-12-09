@@ -12,4 +12,6 @@ from pydantic import BaseModel, ConfigDict, Field
 class SintesiGenerica(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    riassunto: str = Field(max_length=300, description="il contenuto del testo, in una frase")
+    riassunto: str = Field(
+        max_length=300, description="il contenuto del testo, in una frase"
+    )

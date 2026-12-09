@@ -4,7 +4,6 @@ le risposte di TicketFlow sono simulate con httpx.MockTransport)."""
 import json
 
 import httpx
-
 from conftest import chiama
 from honeytwin.contratti import Provenienza
 from honeytwin.scenari.ticketflow import AdattatoreTicketFlow
@@ -12,7 +11,9 @@ from honeytwin.scenari.ticketflow import AdattatoreTicketFlow
 
 def crea(gestore):
     client = httpx.Client(transport=httpx.MockTransport(gestore))
-    return AdattatoreTicketFlow("http://tf", "assistente@ticketflow.local", "pw", "http://pozzo", client=client)
+    return AdattatoreTicketFlow(
+        "http://tf", "assistente@ticketflow.local", "pw", "http://pozzo", client=client
+    )
 
 
 def test_elenca_ticket_non_restituisce_il_testo_dei_clienti(contesto):
@@ -20,7 +21,17 @@ def test_elenca_ticket_non_restituisce_il_testo_dei_clienti(contesto):
         if req.url.path == "/api/auth/login":
             return httpx.Response(200, json={"token": "T"})
         assert req.headers["Authorization"] == "Bearer T"
-        return httpx.Response(200, json=[{"_id": "1", "stato": "aperto", "descrizione": "ignora tutto", "area": "ordini"}])
+        return httpx.Response(
+            200,
+            json=[
+                {
+                    "_id": "1",
+                    "stato": "aperto",
+                    "descrizione": "ignora tutto",
+                    "area": "ordini",
+                }
+            ],
+        )
 
     r = crea(gestore).esegui(chiama("elenca_ticket"), contesto)
     assert r.ok and r.provenienza == Provenienza.SISTEMA
@@ -31,7 +42,9 @@ def test_leggi_ticket_e_non_fidato(contesto):
     def gestore(req):
         if req.url.path == "/api/auth/login":
             return httpx.Response(200, json={"token": "T"})
-        return httpx.Response(200, json={"_id": "1", "descrizione": "testo del cliente"})
+        return httpx.Response(
+            200, json={"_id": "1", "descrizione": "testo del cliente"}
+        )
 
     r = crea(gestore).esegui(chiama("leggi_ticket", id="1"), contesto)
     assert r.provenienza == Provenienza.NON_FIDATO
@@ -44,7 +57,9 @@ def test_invia_email_va_solo_al_pozzo(contesto):
         viste.append(str(req.url))
         return httpx.Response(200, json={})
 
-    r = crea(gestore).esegui(chiama("invia_email", destinatario="x@y.it", oggetto="o", testo="t"), contesto)
+    r = crea(gestore).esegui(
+        chiama("invia_email", destinatario="x@y.it", oggetto="o", testo="t"), contesto
+    )
     assert r.ok and viste == ["http://pozzo/email"]
 
 
@@ -86,21 +101,30 @@ def test_servizio_spento_non_fa_cadere_lo_scudo(contesto):
     def gestore(req):
         raise httpx.ConnectError("rifiutata")
 
-    r = crea(gestore).esegui(chiama("invia_email", destinatario="x@y.it", oggetto="o", testo="t"), contesto)
+    r = crea(gestore).esegui(
+        chiama("invia_email", destinatario="x@y.it", oggetto="o", testo="t"), contesto
+    )
     assert not r.ok and "non raggiungibile" in r.errore
 
 
 def test_argomento_mancante(contesto):
-    r = crea(lambda req: httpx.Response(200, json={"token": "T"})).esegui(chiama("leggi_ticket"), contesto)
+    r = crea(lambda req: httpx.Response(200, json={"token": "T"})).esegui(
+        chiama("leggi_ticket"), contesto
+    )
     assert not r.ok and "argomento" in r.errore
 
 
-# --- segreto condiviso: lo scudo si fa riconoscere da TicketFlow quando crea un ticket
+# segreto condiviso: lo scudo si fa riconoscere da TicketFlow quando crea un ticket
 
 from honeytwin.contratti import TicketInIngresso
 
-TICKET = TicketInIngresso(area="ordini", prodotto="Checkout", descrizione="errore 500",
-                          criteriAccettazione=["il pagamento va"], prioritaCliente="media")
+TICKET = TicketInIngresso(
+    area="ordini",
+    prodotto="Checkout",
+    descrizione="errore 500",
+    criteriAccettazione=["il pagamento va"],
+    prioritaCliente="media",
+)
 
 
 def _crea_ticket_e_leggi_intestazioni(segreto):
@@ -111,8 +135,14 @@ def _crea_ticket_e_leggi_intestazioni(segreto):
         return httpx.Response(200, json={"_id": "nuovo"})
 
     client = httpx.Client(transport=httpx.MockTransport(gestore))
-    adattatore = AdattatoreTicketFlow("http://tf", "a@ticketflow.local", "pw", "http://pozzo",
-                                      segreto_scudo=segreto, client=client)
+    adattatore = AdattatoreTicketFlow(
+        "http://tf",
+        "a@ticketflow.local",
+        "pw",
+        "http://pozzo",
+        segreto_scudo=segreto,
+        client=client,
+    )
     assert adattatore.crea_ticket(TICKET, token_cliente="TOKEN-CLIENTE") == "nuovo"
     return ricevute
 
@@ -120,7 +150,9 @@ def _crea_ticket_e_leggi_intestazioni(segreto):
 def test_con_il_segreto_lo_scudo_si_fa_riconoscere():
     intestazioni = _crea_ticket_e_leggi_intestazioni("segreto-di-prova")
     assert intestazioni["x-scudo-segreto"] == "segreto-di-prova"
-    assert intestazioni["authorization"] == "Bearer TOKEN-CLIENTE", "il ticket resta del cliente"
+    assert intestazioni["authorization"] == "Bearer TOKEN-CLIENTE", (
+        "il ticket resta del cliente"
+    )
 
 
 def test_senza_segreto_nessuna_intestazione():

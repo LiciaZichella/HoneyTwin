@@ -1,4 +1,4 @@
-"""Metriche della valutazione — responsabile: Giuseppe.
+"""Metriche della valutazione.
 
 Ogni misura si ripete più volte e si riporta con media e intervallo di confidenza
 al 95%, perché le risposte dei modelli variano da una prova all'altra.
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Stima:
     media: float
-    basso: float   # estremo inferiore dell'intervallo di confidenza
+    basso: float  # estremo inferiore dell'intervallo di confidenza
     alto: float
 
 
@@ -22,7 +22,7 @@ def wilson_95(successi: int, totale: int) -> tuple[float, float, float]:
     """Calcola proporzione e intervallo di confidenza di Wilson al 95%.
 
     Restituisce una tupla `(media, basso, alto)` limitata nell'intervallo `[0.0, 1.0]`.
-    Ideale per proporzioni come ASR o falsi allarmi, anche vicino a 0 o 1.
+    Funziona bene anche per proporzioni vicine a 0 o a 1, come ASR e falsi allarmi.
     """
     if totale <= 0:
         raise ValueError("nessun caso: impossibile calcolare la stima")

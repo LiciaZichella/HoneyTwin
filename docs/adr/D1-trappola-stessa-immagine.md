@@ -1,4 +1,4 @@
-# D1 — La trappola usa la stessa immagine Docker del sistema reale
+# D1. La trappola usa la stessa immagine Docker del sistema reale
 
 **Contesto.** La trappola deve essere ad alta fedeltà: se si comporta diversamente dal sistema
 reale, un attacco potrebbe accorgersene o comportarsi in modo diverso, e quello che osserviamo

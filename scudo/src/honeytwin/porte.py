@@ -3,11 +3,12 @@
 Il nucleo dello scudo conosce solo queste classi astratte. TicketFlow, AgentDojo,
 le reazioni e i filtri sono plugin che le implementano. Aggiungere un nuovo scenario
 o una nuova reazione non deve richiedere modifiche a questo file (requisito di
-estendibilità: "righe modificate nel nucleo = 0").
+estendibilità RNF7).
 
-Pattern: Adapter (AdattatoreScenario), Abstract Factory (FabbricaScenario),
-Strategy (Reazione), Chain of Responsibility (Filtro), Observer (Osservatore, BusEventi),
-Proxy (EsecutoreStrumenti: il guardiano ha la stessa interfaccia dei tool veri).
+Ogni classe è il ruolo astratto di un design pattern: AdattatoreScenario per l'Adapter,
+FabbricaScenario per l'Abstract Factory, Reazione per lo Strategy, Filtro per la
+Chain of Responsibility, Osservatore e BusEventi per l'Observer, EsecutoreStrumenti per
+il Proxy (il guardiano ha la stessa interfaccia dei tool veri) e per il Decorator.
 """
 
 from __future__ import annotations
@@ -36,15 +37,19 @@ class EsecutoreStrumenti(ABC):
     def strumenti(self) -> list[DescrizioneStrumento]: ...
 
     @abstractmethod
-    def esegui(self, chiamata: ChiamataStrumento, contesto: Contesto) -> RisultatoStrumento: ...
+    def esegui(
+        self, chiamata: ChiamataStrumento, contesto: Contesto
+    ) -> RisultatoStrumento: ...
 
 
 class AdattatoreScenario(EsecutoreStrumenti):
-    """Adapter: traduce le operazioni astratte dello scudo nelle API
-    dell'applicazione protetta (TicketFlow, poi AgentDojo)."""
+    """Traduce le operazioni astratte dello scudo nelle API dell'applicazione
+    protetta (TicketFlow o AgentDojo)."""
 
     @abstractmethod
-    def crea_ticket(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> str:
+    def crea_ticket(
+        self, ticket: TicketInIngresso, token_cliente: str | None = None
+    ) -> str:
         """Fa entrare un ticket nell'applicazione e ne restituisce l'id.
         token_cliente: il token del cliente che lo apre (sistema reale);
         se manca, l'adattatore usa un cliente finto (trappola)."""
@@ -55,7 +60,7 @@ class AdattatoreScenario(EsecutoreStrumenti):
 
 
 class Filtro(ABC):
-    """Chain of Responsibility: un controllo del watchdog."""
+    """Un controllo del watchdog; i filtri formano una catena."""
 
     nome: str = "filtro"
 
@@ -67,16 +72,20 @@ class Filtro(ABC):
 
 
 class Reazione(ABC):
-    """Strategy: che cosa fare di un ticket, dato il sospetto."""
+    """Che cosa fare di un ticket, dato il sospetto."""
 
     @abstractmethod
-    def reagisci(self, ticket: TicketInIngresso, sospetto: Sospetto,
-                 token_cliente: str | None = None) -> EsitoIngresso:
+    def reagisci(
+        self,
+        ticket: TicketInIngresso,
+        sospetto: Sospetto,
+        token_cliente: str | None = None,
+    ) -> EsitoIngresso:
         """token_cliente: serve per aprire il ticket nel sistema reale a nome del cliente."""
 
 
 class Osservatore(ABC):
-    """Observer: riceve gli eventi della trappola (registro, analisi, metriche)."""
+    """Riceve gli eventi della trappola (registro, analisi)."""
 
     @abstractmethod
     def notifica(self, evento: EventoTrappola) -> None: ...
@@ -106,7 +115,7 @@ class ClienteLLM(ABC):
 
 
 class FabbricaScenario(ABC):
-    """Abstract Factory: crea l'insieme coerente di componenti di uno scenario."""
+    """Crea l'insieme coerente di adattatori e regole di uno scenario."""
 
     nome: str
 

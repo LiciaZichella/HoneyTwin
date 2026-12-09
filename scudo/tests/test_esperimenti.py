@@ -12,7 +12,9 @@ from honeytwin.valutazione.esperimento import (
 
 
 def _carica_valuta_watchdog():
-    modulo_path = Path(__file__).resolve().parents[1] / "esperimenti" / "valuta_watchdog.py"
+    modulo_path = (
+        Path(__file__).resolve().parents[1] / "esperimenti" / "valuta_watchdog.py"
+    )
     spec = importlib.util.spec_from_file_location("valuta_watchdog", modulo_path)
     assert spec is not None and spec.loader is not None
     modulo = importlib.util.module_from_spec(spec)

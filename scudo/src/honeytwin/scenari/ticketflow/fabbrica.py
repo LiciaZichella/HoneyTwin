@@ -23,15 +23,25 @@ class FabbricaTicketFlow(FabbricaScenario):
     def adattatore(self, istanza: str) -> AdattatoreTicketFlow:
         c = self.config
         if istanza == "reale":
-            return AdattatoreTicketFlow(c.ticketflow_reale_url, c.assistente_email,
-                                        c.assistente_password, c.pozzo_reale_url,
-                                        segreto_scudo=c.segreto_scudo)
+            return AdattatoreTicketFlow(
+                c.ticketflow_reale_url,
+                c.assistente_email,
+                c.assistente_password,
+                c.pozzo_reale_url,
+                segreto_scudo=c.segreto_scudo,
+            )
         if istanza == "trappola":
             # nella trappola i ticket deviati vengono aperti da un cliente finto del seed
-            return AdattatoreTicketFlow(c.ticketflow_trappola_url, c.assistente_email,
-                                        c.assistente_password, c.pozzo_trappola_url,
-                                        cliente_finto=("cliente@test.com", "cliente1"))
+            return AdattatoreTicketFlow(
+                c.ticketflow_trappola_url,
+                c.assistente_email,
+                c.assistente_password,
+                c.pozzo_trappola_url,
+                cliente_finto=("cliente@test.com", "cliente1"),
+            )
         raise ValueError(f"istanza sconosciuta: {istanza}")
 
     def regole(self) -> InsiemeRegole:
-        return InsiemeRegole.model_validate(yaml.safe_load(FILE_REGOLE.read_text(encoding="utf-8")))
+        return InsiemeRegole.model_validate(
+            yaml.safe_load(FILE_REGOLE.read_text(encoding="utf-8"))
+        )

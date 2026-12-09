@@ -4,7 +4,7 @@ const User = require("../models/user");
 const autentica = require("../middleware/autentica");
 const authorize = require("../middleware/authorize");
 
-// elenco completo utenti — solo Admin
+// elenco completo utenti, solo admin
 router.get("/", autentica, authorize(3), (req, res) => {
   User.find().select("-passwordHash")
     .then((utenti) => res.json(utenti))
@@ -18,7 +18,7 @@ router.get("/operatori", autentica, authorize(2), (req, res) => {
     .catch((err) => res.status(500).json({ error: "Errore" }));
 });
 
-// cambio ruolo — solo Admin
+// cambio ruolo, solo admin
 router.patch("/:id/ruolo", autentica, authorize(3), (req, res) => {
   if (req.params.id === req.utente.id) { // se l'unico admin si declassase il sistema rimarrebbe senza amministratore
     return res.status(400).json({ error: "Non puoi cambiare il tuo stesso ruolo" });
@@ -42,7 +42,7 @@ router.patch("/:id/ruolo", autentica, authorize(3), (req, res) => {
     .catch((err) => res.status(400).json({ error: "Richiesta non valida" }));
 });
 
-// eliminazione — solo Admin
+// eliminazione, solo admin
 router.delete("/:id", autentica, authorize(3), (req, res) => {
   if (req.params.id === req.utente.id) {
     return res.status(400).json({ error: "Non puoi eliminare te stesso" });

@@ -1,4 +1,4 @@
-# D4 — Lo scudo è in Python e parla con l'applicazione solo via REST
+# D4. Lo scudo è in Python e parla con l'applicazione solo via REST
 
 **Contesto.** TicketFlow è in Node.js; lo scudo usa librerie Python (Pydantic, FastAPI) e dovrà
 collegarsi anche ad AgentDojo, che è in Python.

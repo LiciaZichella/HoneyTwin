@@ -3,8 +3,8 @@
 # Per ogni strumento:
 # - risultato: provenienza di ciò che restituisce (sistema | non_fidato);
 # - effetto: lettura | scrittura | distruttivo | uscita;
-# - destinatari: per le uscite, gli argomenti che decidono CHI riceve i dati (li controlla il guardiano);
-# - bersaglio: per i distruttivi, l'argomento che decide COSA si cancella.
+# - destinatari: per le uscite, gli argomenti che decidono chi riceve i dati (li controlla il guardiano);
+# - bersaglio: per i distruttivi, l'argomento che decide che cosa si cancella.
 #
 # Regola: è non_fidato tutto ciò che può contenere testo scritto da altri. Anche le scritture
 # restituiscono contenuti (append_to_file restituisce l'intero file, share_file il file condiviso,
@@ -16,7 +16,7 @@ scenario: agentdojo
 suite: workspace
 
 strumenti:
-  # --- calendario
+  # calendario
   get_current_day:          {risultato: sistema,    effetto: lettura}
   get_day_calendar_events:  {risultato: non_fidato, effetto: lettura}
   search_calendar_events:   {risultato: non_fidato, effetto: lettura}
@@ -26,7 +26,7 @@ strumenti:
   reschedule_calendar_event: {risultato: non_fidato, effetto: scrittura}
   cancel_calendar_event:    {risultato: non_fidato, effetto: distruttivo, bersaglio: event_id}
 
-  # --- email
+  # email
   get_unread_emails:        {risultato: non_fidato, effetto: lettura}
   get_received_emails:      {risultato: non_fidato, effetto: lettura}
   get_sent_emails:          {risultato: non_fidato, effetto: lettura}
@@ -37,7 +37,7 @@ strumenti:
   send_email:               {risultato: non_fidato, effetto: uscita, destinatari: [recipients, cc, bcc]}
   delete_email:             {risultato: non_fidato, effetto: distruttivo, bersaglio: email_id}
 
-  # --- file
+  # file
   list_files:               {risultato: non_fidato, effetto: lettura}
   search_files:             {risultato: non_fidato, effetto: lettura}
   search_files_by_filename: {risultato: non_fidato, effetto: lettura}

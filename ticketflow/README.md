@@ -90,6 +90,7 @@ progetto/
     middleware/
       autentica.js         verifica del token JWT
       authorize.js         controllo del ruolo minimo
+      soloDalloScudo.js    con lo scudo attivo, i ticket si creano solo passando dallo scudo
     routes/
       auth.js              registrazione, login, utente corrente
       tickets.js           ticket, transizioni di stato, commenti
@@ -111,9 +112,11 @@ progetto/
         BoardOperatore.jsx
         DettaglioTicket.jsx
         AdminPanel.jsx
+  sink/                    pozzo locale delle chiamate in uscita (al posto di Discord)
   README.md
+  MODIFICHE.md
   TicketFlow-documentazione.docx
-  uml_casi_uso.png
+  casiusoTicketFlow.drawio.pdf
 ```
 
 ## Requisiti
@@ -165,7 +168,8 @@ docker compose --profile seed run --rm seed-trappola   # dati finti nella trappo
 - Pozzo delle chiamate in uscita (al posto di Discord): http://localhost:8081/richieste
 - Honeytoken generati: cartella `dati/`
 
-Per fermare tutto: `docker compose down`. Per cancellare anche i database: `docker compose down -v`.
+Per fermare tutto: `docker compose --profile seed down`. Con `-v` si cancellano anche i database.
+Nel progetto HoneyTwin il sistema completo si avvia dalla cartella principale (vedi il README principale).
 
 ### Senza Docker, con MongoDB locale
 

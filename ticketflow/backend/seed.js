@@ -1,4 +1,4 @@
-// Popola il database con dati FINTI ma credibili.
+// Popola il database con dati finti ma credibili.
 //
 // Uso:   node seed.js               (profilo "reale")
 //        SEED_PROFILE=trappola node seed.js
@@ -125,7 +125,7 @@ function main() {
     console.error("Manca MONGO_URI");
     process.exit(1);
   }
-  // protezione: il seed CANCELLA tutti i dati, quindi non deve mai toccare il database online (Atlas)
+  // protezione: il seed cancella tutti i dati, quindi non deve mai toccare il database online (Atlas)
   if (/mongodb\+srv|mongodb\.net/.test(process.env.MONGO_URI) && process.env.SEED_CONSENTI_REMOTO !== "si") {
     console.error("MONGO_URI punta a un database remoto (Atlas): il seed cancellerebbe i dati veri. Interrotto.");
     process.exit(1);

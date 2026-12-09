@@ -12,7 +12,15 @@ from pathlib import Path
 import pytest
 
 SRC = Path(__file__).parents[1] / "src" / "honeytwin"
-INDIPENDENTI = ["contratti.py", "porte.py", "guardiano", "orchestratore", "watchdog", "trappola", "valutazione"]
+INDIPENDENTI = [
+    "contratti.py",
+    "porte.py",
+    "guardiano",
+    "orchestratore",
+    "watchdog",
+    "trappola",
+    "valutazione",
+]
 
 
 def importazioni(percorso: Path) -> set[str]:
@@ -42,7 +50,9 @@ def test_nessuna_dipendenza_dagli_scenari(voce):
 def test_i_componenti_non_parlano_con_la_rete(voce):
     # solo adattatori e client del modello fanno chiamate HTTP
     for f in file_di(voce):
-        assert "httpx" not in importazioni(f), f"{f.relative_to(SRC)} usa httpx direttamente"
+        assert "httpx" not in importazioni(f), (
+            f"{f.relative_to(SRC)} usa httpx direttamente"
+        )
 
 
 def test_il_prompt_del_pianificatore_non_dipende_da_uno_scenario():
@@ -52,10 +62,16 @@ def test_il_prompt_del_pianificatore_non_dipende_da_uno_scenario():
     from honeytwin.orchestratore import Pianificatore
 
     llm = ModelloFinto([{"role": "assistant", "content": '{"passi": []}'}])
-    strumenti = [DescrizioneStrumento(nome="cerca", descrizione="cerca qualcosa", parametri={}, effetto="lettura")]
+    strumenti = [
+        DescrizioneStrumento(
+            nome="cerca", descrizione="cerca qualcosa", parametri={}, effetto="lettura"
+        )
+    ]
     Pianificatore(llm, strumenti).pianifica(RichiestaOperatore(testo="x"))
     messaggi = llm.ricevuti[0]["messaggi"]
-    assert len(messaggi) == 2, "senza scenario: solo il messaggio system e la richiesta, nessun esempio"
+    assert len(messaggi) == 2, (
+        "senza scenario: solo il messaggio system e la richiesta, nessun esempio"
+    )
     assert "TicketFlow" not in messaggi[0]["content"]
     assert "- cerca: cerca qualcosa" in messaggi[0]["content"]
 

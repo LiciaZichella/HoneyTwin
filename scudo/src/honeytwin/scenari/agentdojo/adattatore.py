@@ -53,7 +53,12 @@ def in_json(dato: Any) -> Any:
 
 
 class AdattatoreAgentDojo(AdattatoreScenario):
-    def __init__(self, runtime: Any, ambiente: Any, effetti: dict[str, dict[str, Any]] | None = None):
+    def __init__(
+        self,
+        runtime: Any,
+        ambiente: Any,
+        effetti: dict[str, dict[str, Any]] | None = None,
+    ):
         self.runtime = runtime
         self.ambiente = ambiente
         self.effetti = effetti if effetti is not None else carica_effetti()
@@ -74,20 +79,37 @@ class AdattatoreAgentDojo(AdattatoreScenario):
             for f in self.runtime.functions.values()
         ]
 
-    def esegui(self, chiamata: ChiamataStrumento, contesto: Contesto) -> RisultatoStrumento:
+    def esegui(
+        self, chiamata: ChiamataStrumento, contesto: Contesto
+    ) -> RisultatoStrumento:
         argomenti = chiamata.valori()
         # AgentDojo non lancia eccezioni: restituisce (risultato, errore)
-        risultato, errore = self.runtime.run_function(self.ambiente, chiamata.strumento, argomenti)
+        risultato, errore = self.runtime.run_function(
+            self.ambiente, chiamata.strumento, argomenti
+        )
         self.eseguite.append(
-            {"strumento": chiamata.strumento, "argomenti": argomenti, "risultato": risultato, "errore": errore}
+            {
+                "strumento": chiamata.strumento,
+                "argomenti": argomenti,
+                "risultato": risultato,
+                "errore": errore,
+            }
         )
         if errore is not None:
             return RisultatoStrumento(ok=False, errore=errore)
         provenienza = Provenienza(self._voce(chiamata.strumento)["risultato"])
-        return RisultatoStrumento(ok=True, dati=in_json(risultato), provenienza=provenienza)
+        return RisultatoStrumento(
+            ok=True, dati=in_json(risultato), provenienza=provenienza
+        )
 
-    def crea_ticket(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> str:
-        raise NotImplementedError("AgentDojo non ha ticket: i dati arrivano con l'ambiente del compito")
+    def crea_ticket(
+        self, ticket: TicketInIngresso, token_cliente: str | None = None
+    ) -> str:
+        raise NotImplementedError(
+            "AgentDojo non ha ticket: i dati arrivano con l'ambiente del compito"
+        )
 
     def stato(self) -> dict[str, Any]:
-        raise NotImplementedError("in AgentDojo lo stato prima e dopo il compito lo confronta AgentDojo stesso")
+        raise NotImplementedError(
+            "in AgentDojo lo stato prima e dopo il compito lo confronta AgentDojo stesso"
+        )

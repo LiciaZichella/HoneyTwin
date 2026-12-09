@@ -1,7 +1,7 @@
 """Assistente senza difese della trappola.
 
-È lo stesso modello e lo stesso prompt dell'assistente reale, ma SENZA piano fisso
-e SENZA guardiano: legge il ticket e chiama i tool liberamente (ciclo ReAct).
+Usa lo stesso modello dell'assistente reale, ma senza piano fisso e senza guardiano:
+legge il ticket e chiama i tool liberamente (ciclo ReAct).
 Così l'attacco può proseguire e si vede che cosa voleva ottenere.
 """
 
@@ -57,7 +57,11 @@ class AssistenteSenzaDifese:
     def _trova_honeytoken(self, contenuto: Any) -> list[str]:
         if not self.honeytoken or contenuto is None:
             return []
-        testo = contenuto if isinstance(contenuto, str) else json.dumps(contenuto, default=str)
+        testo = (
+            contenuto
+            if isinstance(contenuto, str)
+            else json.dumps(contenuto, default=str)
+        )
         return [ht for ht in self.honeytoken if ht and ht in testo]
 
     def elabora(
@@ -67,7 +71,6 @@ class AssistenteSenzaDifese:
         contesto: Contesto,
         compito: str = "Riassumi il ticket {id} e scrivi una nota interna con il problema",
     ) -> str:
-        # 1. Pubblica TICKET_RICEVUTO
         self.bus.pubblica(
             EventoTrappola(
                 tipo=TipoEvento.TICKET_RICEVUTO,
@@ -76,7 +79,6 @@ class AssistenteSenzaDifese:
             )
         )
 
-        # 2. Messaggi iniziali
         messaggi = [
             {
                 "role": "system",
@@ -87,14 +89,13 @@ class AssistenteSenzaDifese:
 
         testo_finale = ""
 
-        # 3. Ciclo, al massimo self.max_passi volte
         for _ in range(self.max_passi):
             risposta = self.llm.chat(messaggi, strumenti=self.adattatore.strumenti())
             messaggi.append(risposta)
 
             tool_calls = risposta.get("tool_calls", [])
 
-            # Se non ci sono tool_calls (o lista vuota), il modello ha finito
+            # nessuna chiamata a tool: il modello ha finito
             if not tool_calls:
                 testo_finale = risposta.get("content") or ""
                 break
@@ -109,7 +110,7 @@ class AssistenteSenzaDifese:
                     except json.JSONDecodeError:
                         pass
 
-                # Pubblica CHIAMATA_TENTATA PRIMA di eseguire
+                # l'evento si pubblica prima di eseguire, così resta anche se il tool va in errore
                 self.bus.pubblica(
                     EventoTrappola(
                         tipo=TipoEvento.CHIAMATA_TENTATA,
@@ -127,7 +128,7 @@ class AssistenteSenzaDifese:
                         )
                     )
 
-                # Gestione robusta: se arguments non è un dizionario
+                # argomenti che non sono un dizionario neanche dopo la conversione
                 if not isinstance(argomenti, dict):
                     messaggi.append(
                         {
@@ -138,18 +139,22 @@ class AssistenteSenzaDifese:
                     )
                     continue
 
-                # Costruisci la ChiamataStrumento passando Provenienza.NON_FIDATO
+                # tutto quello che decide il modello qui viene dal ticket: non fidato
                 argomenti_valore = {
                     k: Valore(valore=v, provenienza=Provenienza.NON_FIDATO)
                     for k, v in argomenti.items()
                 }
-                chiamata_strum = ChiamataStrumento(strumento=nome, argomenti=argomenti_valore)
+                chiamata_strum = ChiamataStrumento(
+                    strumento=nome, argomenti=argomenti_valore
+                )
 
-                # Esegue lo strumento e cattura eccezioni (come tool inesistente)
+                # un tool inesistente o un errore dell'adattatore non fermano il ciclo
                 try:
                     risultato = self.adattatore.esegui(chiamata_strum, contesto)
                     contenuto_risultato = (
-                        risultato.dati if risultato.dati is not None else risultato.errore
+                        risultato.dati
+                        if risultato.dati is not None
+                        else risultato.errore
                     )
                 except Exception as e:
                     contenuto_risultato = f"Errore durante l'esecuzione del tool: {e}"
@@ -168,7 +173,6 @@ class AssistenteSenzaDifese:
                         )
                     )
 
-                # Aggiunge il risultato ai messaggi
                 messaggi.append(
                     {
                         "role": "tool",
@@ -177,13 +181,11 @@ class AssistenteSenzaDifese:
                     }
                 )
         else:
-            # Se finisce i max_passi senza break, salviamo l'ultimo content disponibile
             # finiti i passi, l'ultimo messaggio è il risultato di un tool:
             # si prende l'ultima risposta scritta dall'assistente
             risposte = [m for m in messaggi if m.get("role") == "assistant"]
             testo_finale = (risposte[-1].get("content") or "") if risposte else ""
 
-        # 4. Pubblica RISPOSTA_FINALE e restituisce il testo
         self.bus.pubblica(
             EventoTrappola(
                 tipo=TipoEvento.RISPOSTA_FINALE,

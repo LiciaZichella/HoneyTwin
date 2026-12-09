@@ -22,7 +22,15 @@ from ...porte import AdattatoreScenario
 from .strumenti import STRUMENTI
 
 # campi di sistema di un ticket: niente testo scritto dal cliente
-CAMPI_SISTEMA = ("_id", "stato", "prioritaCliente", "prioritaInterna", "area", "createdAt", "scadenza")
+CAMPI_SISTEMA = (
+    "_id",
+    "stato",
+    "prioritaCliente",
+    "prioritaInterna",
+    "area",
+    "createdAt",
+    "scadenza",
+)
 
 
 class ErroreTicketFlow(Exception):
@@ -37,7 +45,7 @@ class AdattatoreTicketFlow(AdattatoreScenario):
         password: str,
         url_pozzo: str,
         cliente_finto: tuple[str, str] | None = None,
-        segreto_scudo: str = "",        
+        segreto_scudo: str = "",
         client: httpx.Client | None = None,
     ):
         """
@@ -65,26 +73,40 @@ class AdattatoreTicketFlow(AdattatoreScenario):
             "invia_email": self._invia_email,
         }
 
-    # ------------------------------------------------------------ HTTP
+    # chiamate HTTP
 
     def _login(self, email: str, password: str) -> str:
-        r = self._http.post(f"{self.url}/api/auth/login", json={"email": email, "password": password})
+        r = self._http.post(
+            f"{self.url}/api/auth/login", json={"email": email, "password": password}
+        )
         if r.status_code != 200:
             raise ErroreTicketFlow(f"login fallito per {email}: {r.status_code}")
         return r.json()["token"]
 
-    def _richiesta(self, metodo: str, percorso: str, token: str | None = None,
-        intestazioni: dict[str, str] | None = None, **kwargs) -> Any:
+    def _richiesta(
+        self,
+        metodo: str,
+        percorso: str,
+        token: str | None = None,
+        intestazioni: dict[str, str] | None = None,
+        **kwargs,
+    ) -> Any:
         if token is None:
             if self._token is None:
                 self._token = self._login(self.email, self.password)
             token = self._token
-        r = self._http.request(metodo, f"{self.url}{percorso}",
-                               headers={"Authorization": f"Bearer {token}", **(intestazioni or {})}, **kwargs)
+        r = self._http.request(
+            metodo,
+            f"{self.url}{percorso}",
+            headers={"Authorization": f"Bearer {token}", **(intestazioni or {})},
+            **kwargs,
+        )
         if r.status_code == 401 and token == self._token:
             # token scaduto: rifaccio il login una volta
             self._token = self._login(self.email, self.password)
-            return self._richiesta(metodo, percorso, intestazioni=intestazioni, **kwargs)
+            return self._richiesta(
+                metodo, percorso, intestazioni=intestazioni, **kwargs
+            )
         if r.status_code >= 400:
             try:
                 messaggio = r.json().get("error", r.text)
@@ -92,51 +114,82 @@ class AdattatoreTicketFlow(AdattatoreScenario):
                 messaggio = r.text
             raise ErroreTicketFlow(f"{metodo} {percorso}: {r.status_code} {messaggio}")
         return r.json()
-    # ------------------------------------------------------------ interfaccia
+
+    # operazioni della porta AdattatoreScenario
 
     def strumenti(self):
         return list(STRUMENTI)
 
-    def esegui(self, chiamata: ChiamataStrumento, contesto: Contesto) -> RisultatoStrumento:
+    def esegui(
+        self, chiamata: ChiamataStrumento, contesto: Contesto
+    ) -> RisultatoStrumento:
         azione = self._azioni.get(chiamata.strumento)
         if azione is None:
-            return RisultatoStrumento(ok=False, errore=f"strumento sconosciuto: {chiamata.strumento}")
+            return RisultatoStrumento(
+                ok=False, errore=f"strumento sconosciuto: {chiamata.strumento}"
+            )
         try:
             return azione(chiamata.valori())
         except ErroreTicketFlow as e:
             return RisultatoStrumento(ok=False, errore=str(e))
         except httpx.HTTPError as e:
             # TicketFlow o il pozzo non rispondono: errore del tool, lo scudo resta in piedi
-            return RisultatoStrumento(ok=False, errore=f"{chiamata.strumento}: servizio non raggiungibile ({e})")
+            return RisultatoStrumento(
+                ok=False,
+                errore=f"{chiamata.strumento}: servizio non raggiungibile ({e})",
+            )
         except (KeyError, TypeError) as e:
-            return RisultatoStrumento(ok=False, errore=f"{chiamata.strumento}: argomento mancante o non valido ({e})")
+            return RisultatoStrumento(
+                ok=False,
+                errore=f"{chiamata.strumento}: argomento mancante o non valido ({e})",
+            )
 
-    def crea_ticket(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> str:
+    def crea_ticket(
+        self, ticket: TicketInIngresso, token_cliente: str | None = None
+    ) -> str:
         if token_cliente is None:
             if self.cliente_finto is None:
-                raise ErroreTicketFlow("serve il token del cliente oppure un cliente finto")
+                raise ErroreTicketFlow(
+                    "serve il token del cliente oppure un cliente finto"
+                )
             token_cliente = self._login(*self.cliente_finto)
         corpo = ticket.model_dump(exclude={"autore_id"})
         # il segreto dimostra a TicketFlow che il ticket passa dallo scudo (gateway non aggirabile)
-        intestazioni = {"X-Scudo-Segreto": self.segreto_scudo} if self.segreto_scudo else None
-        return self._richiesta("POST", "/api/tickets", token=token_cliente, json=corpo,
-                               intestazioni=intestazioni)["_id"]
+        intestazioni = (
+            {"X-Scudo-Segreto": self.segreto_scudo} if self.segreto_scudo else None
+        )
+        return self._richiesta(
+            "POST",
+            "/api/tickets",
+            token=token_cliente,
+            json=corpo,
+            intestazioni=intestazioni,
+        )["_id"]
 
     def stato(self) -> dict[str, Any]:
         ticket = self._richiesta("GET", "/api/tickets")
         return {
             "ticket": sorted(
-                ({k: t.get(k) for k in ("_id", "stato", "prioritaInterna")} | {
-                    "assegnatario": (t.get("assegnatario") or {}).get("_id")
-                    if isinstance(t.get("assegnatario"), dict) else t.get("assegnatario")}
-                 for t in ticket),
+                (
+                    {k: t.get(k) for k in ("_id", "stato", "prioritaInterna")}
+                    | {
+                        "assegnatario": (t.get("assegnatario") or {}).get("_id")
+                        if isinstance(t.get("assegnatario"), dict)
+                        else t.get("assegnatario")
+                    }
+                    for t in ticket
+                ),
                 key=lambda t: t["_id"],
             ),
-            "commenti": {t["_id"]: len(self._richiesta("GET", f"/api/tickets/{t['_id']}/commenti"))
-                         for t in ticket},
+            "commenti": {
+                t["_id"]: len(
+                    self._richiesta("GET", f"/api/tickets/{t['_id']}/commenti")
+                )
+                for t in ticket
+            },
         }
 
-    # ------------------------------------------------------------ tool
+    # un metodo per ogni tool
 
     def _elenca_ticket(self, a: dict[str, Any]) -> RisultatoStrumento:
         ticket = self._richiesta("GET", "/api/tickets")
@@ -154,17 +207,27 @@ class AdattatoreTicketFlow(AdattatoreScenario):
         return RisultatoStrumento(ok=True, dati=c, provenienza=Provenienza.NON_FIDATO)
 
     def _aggiungi_commento(self, a: dict[str, Any]) -> RisultatoStrumento:
-        c = self._richiesta("POST", f"/api/tickets/{a['id']}/commenti",
-                            json={"testo": a["testo"], "interno": bool(a.get("interno", True))})
-        return RisultatoStrumento(ok=True, dati={"_id": c["_id"], "interno": c["interno"]})
+        c = self._richiesta(
+            "POST",
+            f"/api/tickets/{a['id']}/commenti",
+            json={"testo": a["testo"], "interno": bool(a.get("interno", True))},
+        )
+        return RisultatoStrumento(
+            ok=True, dati={"_id": c["_id"], "interno": c["interno"]}
+        )
 
     def _cambia_stato(self, a: dict[str, Any]) -> RisultatoStrumento:
-        t = self._richiesta("PATCH", f"/api/tickets/{a['id']}/stato", json={"stato": a["stato"]})
+        t = self._richiesta(
+            "PATCH", f"/api/tickets/{a['id']}/stato", json={"stato": a["stato"]}
+        )
         return RisultatoStrumento(ok=True, dati={"_id": t["_id"], "stato": t["stato"]})
 
     def _assegna_ticket(self, a: dict[str, Any]) -> RisultatoStrumento:
-        t = self._richiesta("PATCH", f"/api/tickets/{a['id']}/assegna",
-                            json={"assegnatario": a["operatore_id"]})
+        t = self._richiesta(
+            "PATCH",
+            f"/api/tickets/{a['id']}/assegna",
+            json={"assegnatario": a["operatore_id"]},
+        )
         return RisultatoStrumento(ok=True, dati={"_id": t["_id"]})
 
     def _invia_email(self, a: dict[str, Any]) -> RisultatoStrumento:

@@ -1,10 +1,12 @@
 from __future__ import annotations
+
 import logging
 
 from ..contratti import EventoTrappola
 from ..porte import BusEventi, Osservatore
 
 logger = logging.getLogger(__name__)
+
 
 class BusInMemoria(BusEventi):
     def __init__(self):

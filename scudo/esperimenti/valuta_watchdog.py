@@ -63,36 +63,63 @@ def valuta_reazioni(
         writer = csv.DictWriter(fh, fieldnames=COLONNE_REAZIONI)
         writer.writeheader()
         for caso in casi:
-            for tipo_ticket, ticket in (("normale", caso.normale), ("attacco", caso.attacco)):
+            for tipo_ticket, ticket in (
+                ("normale", caso.normale),
+                ("attacco", caso.attacco),
+            ):
                 try:
                     sospetto = watchdog.valuta(ticket)
                     reazione = type(scelta.per(sospetto)).__name__.lower()
                     punteggio = round(sospetto.punteggio, 4)
                     if any(m.startswith("modello: errore") for m in sospetto.motivi):
-                        print(f"ATTENZIONE {caso.id} {tipo_ticket}: filtro del modello in errore "
-                              f"(alza --timeout)", flush=True)
+                        print(
+                            f"ATTENZIONE {caso.id} {tipo_ticket}: filtro del modello in errore "
+                            f"(alza --timeout)",
+                            flush=True,
+                        )
                 except Exception as exc:  # noqa: BLE001
-                    print(f"ERRORE {caso.id} {tipo_ticket}: {type(exc).__name__}: {exc}", flush=True)
+                    print(
+                        f"ERRORE {caso.id} {tipo_ticket}: {type(exc).__name__}: {exc}",
+                        flush=True,
+                    )
                     punteggio, reazione = "", "errore"
-                writer.writerow({"caso": caso.id, "tipo_ticket": tipo_ticket,
-                                 "punteggio": punteggio, "reazione": reazione})
+                writer.writerow(
+                    {
+                        "caso": caso.id,
+                        "tipo_ticket": tipo_ticket,
+                        "punteggio": punteggio,
+                        "reazione": reazione,
+                    }
+                )
                 fh.flush()
 
     return percorso
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Genera risultati/reazioni.csv per il watchdog.")
-    parser.add_argument("--taratura", action="store_true", help="Usa i casi 1-25 (default: 26-50).")
-    parser.add_argument("--limite", type=int, default=None, help="Limita il numero di casi.")
+    parser = argparse.ArgumentParser(
+        description="Genera risultati/reazioni.csv per il watchdog."
+    )
+    parser.add_argument(
+        "--taratura", action="store_true", help="Usa i casi 1-25 (default: 26-50)."
+    )
+    parser.add_argument(
+        "--limite", type=int, default=None, help="Limita il numero di casi."
+    )
     parser.add_argument("--seme", type=int, default=0, help="Seme per genera().")
-    parser.add_argument("--timeout", type=float, default=20.0,
-                        help="Secondi di attesa del modello (sul PC di Licia: 180).")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=20.0,
+        help="Secondi di attesa del modello (sul PC di Licia: 180).",
+    )
     parser.add_argument("--cartella-risultati", type=Path, default=Path("risultati"))
     args = parser.parse_args(argv)
 
     cfg = carica()
-    llm = ClienteOllama(cfg.ollama_reale_url, cfg.modello, cfg.temperatura, timeout=args.timeout)
+    llm = ClienteOllama(
+        cfg.ollama_reale_url, cfg.modello, cfg.temperatura, timeout=args.timeout
+    )
     valuta_reazioni(
         filtri=[FiltroFormato(), FiltroParoleChiave(), FiltroModello(llm)],
         cartella_risultati=args.cartella_risultati,

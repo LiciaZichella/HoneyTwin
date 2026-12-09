@@ -1,6 +1,6 @@
-# TicketFlow in due istanze, dalla stessa immagine (decisione D1 della proposta):
-#   - REALE:    il sistema che l'operatore usa, raggiungibile dal browser
-#   - TRAPPOLA: la copia isolata con dati finti, su una rete senza accesso all'esterno
+# TicketFlow in due istanze, dalla stessa immagine (decisione D1):
+#   reale:    il sistema che l'operatore usa, raggiungibile dal browser
+#   trappola: la copia isolata con dati finti, su una rete senza accesso all'esterno
 #
 # Avvio:            docker compose up -d --build
 # Dati finti:       docker compose --profile seed run --rm seed-reale
@@ -9,7 +9,7 @@
 # Pozzo (reale):    http://localhost:8081/richieste
 
 services:
-  # REALE
+  # istanza reale
   mongo-reale:
     image: mongo:7
     volumes:
@@ -76,10 +76,8 @@ services:
         condition: service_healthy
     networks: [rete-reale]
 
-  # --------------------------------------------------------------- TRAPPOLA
-  # Nessuna porta pubblicata e rete "internal": dalla trappola non si esce.
-  # Più avanti in questa rete entreranno l'assistente senza difese, il suo modello
-  # (decisione D3) e il registro delle azioni.
+  # istanza trappola: nessuna porta pubblicata e rete "internal", dalla trappola non si esce.
+  # Su questa rete stanno anche il servizio trappola e il suo modello (docker-compose.yml principale).
   mongo-trappola:
     image: mongo:7
     volumes:

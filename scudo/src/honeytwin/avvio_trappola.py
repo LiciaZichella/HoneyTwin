@@ -1,4 +1,4 @@
-"""Punto di montaggio del servizio HTTP della Trappola (Passo 5.2)."""
+"""Avvio del servizio HTTP della trappola: crea bus, registro, analisi e assistente."""
 
 from __future__ import annotations
 
@@ -25,7 +25,9 @@ def _carica_honeytoken(percorso: str | None) -> list[str]:
 
     file_ht = Path(percorso)
     if not file_ht.is_file():
-        logger.warning("File honeytoken non trovato (%s): uso una lista vuota.", file_ht)
+        logger.warning(
+            "File honeytoken non trovato (%s): uso una lista vuota.", file_ht
+        )
         return []
 
     testo = file_ht.read_text(encoding="utf-8").strip()
@@ -34,7 +36,9 @@ def _carica_honeytoken(percorso: str | None) -> list[str]:
         return []
 
     dati = json.loads(testo)
-    valori = [voce["valore"] for voce in dati if isinstance(voce, dict) and "valore" in voce]
+    valori = [
+        voce["valore"] for voce in dati if isinstance(voce, dict) and "valore" in voce
+    ]
     if not valori:
         logger.warning("Nessun honeytoken trovato in %s: uso una lista vuota.", file_ht)
     return valori

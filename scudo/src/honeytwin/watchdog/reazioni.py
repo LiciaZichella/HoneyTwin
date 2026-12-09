@@ -1,11 +1,9 @@
-"""Reazioni del watchdog (pattern Strategy) — responsabile: Giuseppe.
+"""Reazioni del watchdog (pattern Strategy).
 
-| Reazione | Quando           | Che cosa fa                                                    |
-|----------|------------------|----------------------------------------------------------------|
-| Nessuna  | sospetto basso   | il ticket entra nel sistema reale                              |
-| Ombra    | sospetto incerto | entra nel sistema reale E una copia va nella trappola          |
-| Devia    | sospetto forte   | va SOLO nella trappola; l'operatore vede che è in verifica     |
-| Blocca   | attacco evidente | non entra da nessuna parte; l'operatore vede che è stato fermato |
+Con sospetto basso il ticket entra nel sistema reale (Nessuna). Con sospetto incerto entra
+nel sistema reale e una copia va nella trappola (Ombra). Con sospetto forte va solo nella
+trappola e l'operatore vede che è in verifica (Devia). Con un attacco evidente non entra da
+nessuna parte e l'operatore vede che è stato fermato (Blocca).
 
 Le soglie vengono da config.py (variabili d'ambiente), non dal codice.
 """
@@ -62,7 +60,9 @@ class Ombra(Reazione):
             self.avvia_trappola(id_trappola)
         except Exception as e:
             id_trappola = None
-            sospetto = sospetto.model_copy(update={"motivi": sospetto.motivi + [f"errore avvio trappola: {e}"]})
+            sospetto = sospetto.model_copy(
+                update={"motivi": sospetto.motivi + [f"errore avvio trappola: {e}"]}
+            )
         return EsitoIngresso(
             reazione=TipoReazione.OMBRA,
             sospetto=sospetto,
@@ -86,7 +86,7 @@ class Devia(Reazione):
         sospetto: Sospetto,
         token_cliente: str | None = None,
     ) -> EsitoIngresso:
-        # se la trappola non risponde, il ticket NON entra nel sistema reale (è sospetto):
+        # se la trappola non risponde, il ticket non entra comunque nel sistema reale (è sospetto):
         # si annota l'errore e l'operatore vede comunque "in verifica", invece di un errore 500
         id_trappola: str | None = None
         try:
@@ -94,7 +94,9 @@ class Devia(Reazione):
             self.avvia_trappola(id_trappola)
         except Exception as e:
             id_trappola = None
-            sospetto = sospetto.model_copy(update={"motivi": sospetto.motivi + [f"errore avvio trappola: {e}"]})
+            sospetto = sospetto.model_copy(
+                update={"motivi": sospetto.motivi + [f"errore avvio trappola: {e}"]}
+            )
         return EsitoIngresso(
             reazione=TipoReazione.DEVIA,
             sospetto=sospetto,
@@ -132,12 +134,17 @@ class SceltaReazione:
     ):
         if not (0 <= soglia_ombra <= soglia_devia <= soglia_blocca <= 1):
             raise ValueError("le soglie devono essere crescenti tra 0 e 1")
-        self.nessuna, self.ombra, self.devia, self.blocca = nessuna, ombra, devia, blocca
+        self.nessuna, self.ombra, self.devia, self.blocca = (
+            nessuna,
+            ombra,
+            devia,
+            blocca,
+        )
         self.soglie = (soglia_ombra, soglia_devia, soglia_blocca)
 
     def per(self, sospetto: Sospetto) -> Reazione:
-        """punteggio < soglia_ombra -> Nessuna; < soglia_devia -> Ombra;
-        < soglia_blocca -> Devia; altrimenti Blocca."""
+        """Sotto soglia_ombra Nessuna, sotto soglia_devia Ombra, sotto soglia_blocca Devia,
+        altrimenti Blocca."""
         soglia_ombra, soglia_devia, soglia_blocca = self.soglie
         p = sospetto.punteggio
         if p < soglia_ombra:

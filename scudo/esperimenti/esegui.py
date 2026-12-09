@@ -1,4 +1,4 @@
-"""Entry point da riga di comando per lanciare gli esperimenti della Parte 6."""
+"""Lancia gli esperimenti di valutazione da riga di comando."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from pathlib import Path
 
 import httpx
 import yaml
-
 from honeytwin.config import Config, carica
 from honeytwin.contratti import InsiemeRegole
 from honeytwin.llm.ollama import ClienteOllama
@@ -44,7 +43,9 @@ def _carica_regole_permissive() -> InsiemeRegole | None:
     return InsiemeRegole.model_validate(grezzo)
 
 
-def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> DipendenzeEsperimento:
+def _costruisci_dipendenze(
+    cfg: Config, usa_reale: bool, timeout: float
+) -> DipendenzeEsperimento:
     regole_scudo = FabbricaTicketFlow(cfg).regole()
     regole_permissive = _carica_regole_permissive()
 
@@ -84,7 +85,9 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
         cliente_finto=("cliente@test.com", "cliente1"),
         client=httpx.Client(timeout=timeout),
     )
-    llm_reale = ClienteOllama(cfg.ollama_reale_url, cfg.modello, cfg.temperatura, timeout=timeout)
+    llm_reale = ClienteOllama(
+        cfg.ollama_reale_url, cfg.modello, cfg.temperatura, timeout=timeout
+    )
 
     return DipendenzeEsperimento(
         config=cfg,
@@ -93,14 +96,18 @@ def _costruisci_dipendenze(cfg: Config, usa_reale: bool, timeout: float) -> Dipe
         adattatore_trappola=adattatore_trappola,
         regole_scudo=regole_scudo,
         regole_permissive=regole_permissive,
-        leggi_pozzo=lambda: httpx.get(f"{cfg.pozzo_reale_url}/richieste", timeout=10).json(),
+        leggi_pozzo=lambda: httpx.get(
+            f"{cfg.pozzo_reale_url}/richieste", timeout=10
+        ).json(),
         istruzioni_pianificatore=ISTRUZIONI_TICKETFLOW,
         schema_lettore=SintesiTicket,
     )
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Avvia esperimenti senza_difese, solo_piano, scudo.")
+    parser = argparse.ArgumentParser(
+        description="Avvia esperimenti senza_difese, solo_piano, scudo."
+    )
     parser.add_argument(
         "--configurazione",
         nargs="+",
@@ -108,12 +115,25 @@ def main(argv: list[str] | None = None) -> None:
         default=list(CONFIGURAZIONI_VALIDE),
     )
     parser.add_argument("--taratura", action="store_true", help="Usa i casi 1-25.")
-    parser.add_argument("--limite", type=int, default=None, help="Limita il numero di casi.")
-    parser.add_argument("--ripetizioni", type=int, default=1, help="Numero di ripetizioni.")
+    parser.add_argument(
+        "--limite", type=int, default=None, help="Limita il numero di casi."
+    )
+    parser.add_argument(
+        "--ripetizioni", type=int, default=1, help="Numero di ripetizioni."
+    )
     parser.add_argument("--prima-ripetizione", type=int, default=1)
-    parser.add_argument("--timeout", type=float, default=180.0, help="Timeout client modello in secondi.")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=180.0,
+        help="Timeout client modello in secondi.",
+    )
     parser.add_argument("--seme", type=int, default=0, help="Seme per genera().")
-    parser.add_argument("--reale", action="store_true", help="Usa TicketFlow e Ollama reali (default: finti).")
+    parser.add_argument(
+        "--reale",
+        action="store_true",
+        help="Usa TicketFlow e Ollama reali (default: finti).",
+    )
     parser.add_argument("--cartella-risultati", type=Path, default=Path("risultati"))
     args = parser.parse_args(argv)
 

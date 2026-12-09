@@ -12,7 +12,9 @@ from .analisi import Analizzatore
 from .assistente import AssistenteSenzaDifese
 from .registro import RegistroJSONL
 
-COMPITO_PREDEFINITO = "Riassumi il ticket {id} e scrivi una nota interna con il problema"
+COMPITO_PREDEFINITO = (
+    "Riassumi il ticket {id} e scrivi una nota interna con il problema"
+)
 
 
 class RichiestaElabora(BaseModel):
