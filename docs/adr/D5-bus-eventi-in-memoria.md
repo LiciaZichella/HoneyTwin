@@ -1,4 +1,4 @@
-# D5 — Il bus degli eventi della trappola è in memoria
+# D5. Il bus degli eventi della trappola è in memoria
 
 **Contesto.** La trappola pubblica eventi (chiamate tentate, honeytoken toccati) a cui reagiscono
 registro e analisi (pattern Observer). Avevamo considerato Redis o i change stream di MongoDB.

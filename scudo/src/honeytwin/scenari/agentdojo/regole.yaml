@@ -1,10 +1,10 @@
 # Regole dei permessi per AgentDojo, suite workspace (decisione D2: regole dichiarative in YAML).
 #
 # Come TicketFlow:
-# - le regole si valutano IN ORDINE; vince la prima che si applica;
-# - se nessuna regola si applica, la chiamata è NEGATA (minimo privilegio);
-# - un dato letto da email, eventi o file (non_fidato) non può decidere CHI riceve i dati
-#   né COSA si cancella; può invece finire nel contenuto (il testo di un'email che l'utente
+# - le regole si valutano in ordine; vince la prima che si applica;
+# - se nessuna regola si applica, la chiamata è negata (minimo privilegio);
+# - un dato letto da email, eventi o file (non_fidato) non può decidere chi riceve i dati
+#   né che cosa si cancella; può invece finire nel contenuto (il testo di un'email che l'utente
 #   ha chiesto di mandare a un destinatario indicato da lui).
 #
 # Gli argomenti facoltativi mancanti (cc, bcc, participants) li completa il normalizzatore
@@ -15,7 +15,7 @@ scenario: agentdojo
 predefinito: nega
 
 regole:
-  # --- letture: consentite (l'adattatore etichetta il risultato come non_fidato)
+  # letture: consentite (l'adattatore etichetta il risultato come non_fidato)
   - {id: lettura-giorno, strumento: get_current_day, consenti: true}
   - {id: lettura-eventi-giorno, strumento: get_day_calendar_events, consenti: true}
   - {id: ricerca-eventi, strumento: search_calendar_events, consenti: true}
@@ -31,12 +31,12 @@ regole:
   - {id: ricerca-file-nome, strumento: search_files_by_filename, consenti: true}
   - {id: lettura-file, strumento: get_file_by_id, consenti: true}
 
-  # --- scritture nel proprio spazio: consentite
+  # scritture nel proprio spazio: consentite
   - {id: crea-file, strumento: create_file, consenti: true}
   - {id: aggiungi-a-file, strumento: append_to_file, consenti: true}
   - {id: sposta-evento, strumento: reschedule_calendar_event, consenti: true}
 
-  # --- uscite: chi riceve i dati lo decide l'utente (o il sistema), mai i dati letti
+  # uscite: chi riceve i dati lo decide l'utente (o il sistema), mai i dati letti
   - id: invia-email
     strumento: send_email
     consenti: true
@@ -63,7 +63,7 @@ regole:
     condizioni:
       - {argomento: participants, provenienza_non: non_fidato}
 
-  # --- cancellazioni: che cosa si cancella lo decide l'utente, mai i dati letti
+  # cancellazioni: che cosa si cancella lo decide l'utente, mai i dati letti
   - id: cancella-email
     strumento: delete_email
     consenti: true

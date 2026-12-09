@@ -122,7 +122,7 @@ router.patch("/:id/stato", autentica, (req, res) => {
         });
       }
 
-      // 2) chi chiede ha il permesso per QUESTA transizione?
+      // 2) chi chiede ha il permesso per questa transizione?
       const isOperatorePiu =
         req.utente.ruolo === "operatore" || req.utente.ruolo === "admin";
       const isAdmin = req.utente.ruolo === "admin";

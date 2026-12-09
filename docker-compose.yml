@@ -1,5 +1,5 @@
 name: honeytwin
-# HoneyTwin: TicketFlow (reale + trappola) + scudo + modelli.
+# HoneyTwin: TicketFlow (reale e trappola), scudo e modelli.
 #
 # Avvio base (senza modelli):   docker compose up -d --build
 # Con i modelli Ollama:         docker compose --profile llm up -d --build
@@ -8,8 +8,8 @@ name: honeytwin
 # Dati finti:                   docker compose --profile seed run --rm seed-reale
 #                               docker compose --profile seed run --rm seed-trappola
 #
-# Indirizzi: app http://localhost:5173 · API TicketFlow http://localhost:3000
-#            scudo http://localhost:8000/docs · pozzo reale http://localhost:8081/richieste
+# Indirizzi: app http://localhost:5173, API TicketFlow http://localhost:3000,
+#            scudo http://localhost:8000/docs, pozzo reale http://localhost:8081/richieste
 
 include:
   - path: ticketflow/docker-compose.yml
@@ -37,9 +37,9 @@ services:
     depends_on:
       backend-reale:
         condition: service_started
-    # Lo scudo è l'UNICO componente su entrambe le reti: deve poter mettere
+    # lo scudo è l'unico componente su entrambe le reti: deve poter mettere
     # una copia del ticket nella trappola. La trappola non può raggiungere
-    # nient'altro (vedi docs/adr/D5 e tests di isolamento).
+    # nient'altro (decisione D6 e verifica_isolamento.py)
     networks: [rete-reale, rete-trappola]
 
   # Modello del sistema reale: scarica i modelli nel volume condiviso

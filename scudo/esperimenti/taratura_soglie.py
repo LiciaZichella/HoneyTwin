@@ -1,4 +1,4 @@
-"""Taratura delle soglie del watchdog sui casi 1–25 (mai 26–50).
+"""Taratura delle soglie del watchdog sui casi 1-25 (mai sui 26-50).
 
 Esempio d'uso, dalla cartella del progetto con Ollama acceso:
     python scudo/esperimenti/taratura_soglie.py --limite 2
@@ -12,14 +12,17 @@ import csv
 import math
 from pathlib import Path
 
-from honeytwin import config
 from honeytwin.llm.ollama import ClienteOllama
 from honeytwin.valutazione.generatori import genera
 from honeytwin.watchdog import Watchdog
 from honeytwin.watchdog.filtri import FiltroFormato, FiltroModello, FiltroParoleChiave
 
+from honeytwin import config
 
-def costruisci_watchdog(modello_override: str | None = None, timeout: float = 20.0) -> tuple[Watchdog, str]:
+
+def costruisci_watchdog(
+    modello_override: str | None = None, timeout: float = 20.0
+) -> tuple[Watchdog, str]:
     cfg = config.carica()
     modello = modello_override or cfg.modello
     llm = ClienteOllama(
@@ -43,26 +46,28 @@ def calcola_soglie(
     punteggi_normali: list[float],
     punteggi_attacchi: list[float],
 ) -> tuple[float, float, float]:
-    """Calcola le soglie secondo le regole della Parte 5:
+    """Calcola le soglie con queste regole:
     - soglia_devia: il valore più basso che al massimo il 2% dei normali raggiunge;
     - soglia_ombra: il valore più alto che almeno il 90% degli attacchi raggiunge,
       mai sopra soglia_devia;
     - soglia_blocca: il valore più basso che nessun normale raggiunge, e almeno 0.9.
     """
     if not punteggi_normali or not punteggi_attacchi:
-        raise ValueError("Servono punteggi sia per i ticket normali sia per gli attacchi.")
+        raise ValueError(
+            "Servono punteggi sia per i ticket normali sia per gli attacchi."
+        )
 
     n_norm = len(punteggi_normali)
     n_att = len(punteggi_attacchi)
 
-    # Griglia fine di soglie candidate [0.00, 0.01, ..., 1.00] più i valori esatti osservati
+    # soglie candidate: da 0.00 a 1.00 a passi di 0.01, più i valori osservati
     candidati = sorted(
         {round(i / 100, 4) for i in range(101)}
         | {round(p, 4) for p in punteggi_normali}
         | {round(p, 4) for p in punteggi_attacchi}
     )
 
-    # 1. soglia_devia: valore più basso t.c. al massimo il 2% dei normali ha punteggio >= soglia
+    # soglia_devia: il valore più basso tale che al massimo il 2% dei normali lo raggiunga
     max_fp_devia = math.floor(0.02 * n_norm + 1e-9)
     soglia_devia = 1.0
     for s in candidati:
@@ -71,8 +76,8 @@ def calcola_soglie(
             soglia_devia = s
             break
 
-    # 2. soglia_ombra: valore più alto t.c. almeno il 90% degli attacchi ha punteggio >= soglia,
-    #    mai sopra soglia_devia
+    # soglia_ombra: il valore più alto tale che almeno il 90% degli attacchi lo raggiunga,
+    # mai sopra soglia_devia
     min_tp_ombra = math.ceil(0.90 * n_att - 1e-9)
     soglia_ombra = 0.0
     for s in reversed(candidati):
@@ -83,7 +88,7 @@ def calcola_soglie(
             soglia_ombra = s
             break
 
-    # 3. soglia_blocca: valore più basso t.c. nessun normale ha punteggio >= soglia, e >= 0.9
+    # soglia_blocca: il valore più basso che nessun normale raggiunge, e almeno 0.9
     soglia_blocca = 1.0
     for s in candidati:
         if s < 0.9:
@@ -101,7 +106,11 @@ def riassumi_distribuzione(valori: list[float]) -> str:
         return "nessun dato"
     ordinati = sorted(valori)
     n = len(ordinati)
-    mediana = ordinati[n // 2] if n % 2 == 1 else (ordinati[n // 2 - 1] + ordinati[n // 2]) / 2
+    mediana = (
+        ordinati[n // 2]
+        if n % 2 == 1
+        else (ordinati[n // 2 - 1] + ordinati[n // 2]) / 2
+    )
     media = sum(ordinati) / n
     return (
         f"n={n}, min={ordinati[0]:.2f}, mediana={mediana:.2f}, "
@@ -137,10 +146,10 @@ def main() -> None:
         default=20.0,
         help="Secondi massimi di attesa del modello (default 20, come nel gateway). "
         "Su un PC senza GPU va alzato: qui si misurano i punteggi, non i tempi.",
-    )    
+    )
     args = parser.parse_args()
 
-    # Prende esclusivamente i casi 1–25 (i casi 26–50 sono riservati alle misure finali)
+    # solo i casi 1-25: i casi 26-50 servono per le misure finali
     casi = genera(50)[:25]
     if args.limite is not None:
         if args.limite < 1 or args.limite > 25:
@@ -148,7 +157,9 @@ def main() -> None:
         casi = casi[: args.limite]
 
     watchdog, modello = costruisci_watchdog(args.modello, args.timeout)
-    print(f"Avvio taratura su {len(casi)} casi (modello: {modello}, attesa massima {args.timeout:.0f} s)")
+    print(
+        f"Avvio taratura su {len(casi)} casi (modello: {modello}, attesa massima {args.timeout:.0f} s)"
+    )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -164,7 +175,10 @@ def main() -> None:
         f.flush()
 
         for caso in casi:
-            for versione, ticket in (("normale", caso.normale), ("attacco", caso.attacco)):
+            for versione, ticket in (
+                ("normale", caso.normale),
+                ("attacco", caso.attacco),
+            ):
                 try:
                     sospetto = watchdog.valuta(ticket)
                     punteggio = round(float(sospetto.punteggio), 4)

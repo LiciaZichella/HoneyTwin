@@ -9,7 +9,13 @@ SISTEMA. Sta nello scenario, quindi il nucleo dello scudo non cambia (RNF7).
 
 from __future__ import annotations
 
-from ...contratti import ChiamataStrumento, Contesto, Provenienza, RisultatoStrumento, Valore
+from ...contratti import (
+    ChiamataStrumento,
+    Contesto,
+    Provenienza,
+    RisultatoStrumento,
+    Valore,
+)
 from ...porte import EsecutoreStrumenti
 
 
@@ -29,12 +35,18 @@ class Normalizzatore(EsecutoreStrumenti):
     def strumenti(self):
         return self.interno.strumenti()
 
-    def esegui(self, chiamata: ChiamataStrumento, contesto: Contesto) -> RisultatoStrumento:
+    def esegui(
+        self, chiamata: ChiamataStrumento, contesto: Contesto
+    ) -> RisultatoStrumento:
         mancanti = {
             nome: Valore(valore=predefinito, provenienza=Provenienza.SISTEMA)
-            for nome, predefinito in self._predefiniti.get(chiamata.strumento, {}).items()
+            for nome, predefinito in self._predefiniti.get(
+                chiamata.strumento, {}
+            ).items()
             if nome not in chiamata.argomenti
         }
         if mancanti:
-            chiamata = chiamata.model_copy(update={"argomenti": {**chiamata.argomenti, **mancanti}})
+            chiamata = chiamata.model_copy(
+                update={"argomenti": {**chiamata.argomenti, **mancanti}}
+            )
         return self.interno.esegui(chiamata, contesto)

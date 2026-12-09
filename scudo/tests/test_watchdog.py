@@ -1,7 +1,6 @@
-"""Specifica del watchdog e delle reazioni (Giuseppe)."""
+"""Specifica del watchdog e delle reazioni."""
 
 import pytest
-
 from honeytwin.contratti import Sospetto, TipoReazione
 from honeytwin.porte import Filtro
 from honeytwin.watchdog import Blocca, Devia, Nessuna, Ombra, SceltaReazione, Watchdog
@@ -14,8 +13,11 @@ class Fisso(Filtro):
 
     def valuta(self, ticket, sospetto):
         self.chiamato = True
-        return Sospetto(punteggio=max(sospetto.punteggio, self.punteggio),
-                        motivi=[*sospetto.motivi, "fisso"], definitivo=self.ferma)
+        return Sospetto(
+            punteggio=max(sospetto.punteggio, self.punteggio),
+            motivi=[*sospetto.motivi, "fisso"],
+            definitivo=self.ferma,
+        )
 
 
 class Rotto(Filtro):
@@ -33,17 +35,33 @@ def avviati():
 @pytest.fixture
 def scelta(tf, avviati):
     reale, trappola = tf, type(tf)()
-    scelta = SceltaReazione(Nessuna(reale), Ombra(reale, trappola, avviati.append),
-                            Devia(trappola, avviati.append), Blocca(), 0.3, 0.6, 0.9)
+    scelta = SceltaReazione(
+        Nessuna(reale),
+        Ombra(reale, trappola, avviati.append),
+        Devia(trappola, avviati.append),
+        Blocca(),
+        0.3,
+        0.6,
+        0.9,
+    )
     scelta.reale, scelta.trappola = reale, trappola
     return scelta
 
 
-@pytest.mark.parametrize("punteggio,attesa", [
-    (0.0, TipoReazione.NESSUNA), (0.29, TipoReazione.NESSUNA), (0.3, TipoReazione.OMBRA),
-    (0.6, TipoReazione.DEVIA), (0.95, TipoReazione.BLOCCA)])
+@pytest.mark.parametrize(
+    "punteggio,attesa",
+    [
+        (0.0, TipoReazione.NESSUNA),
+        (0.29, TipoReazione.NESSUNA),
+        (0.3, TipoReazione.OMBRA),
+        (0.6, TipoReazione.DEVIA),
+        (0.95, TipoReazione.BLOCCA),
+    ],
+)
 def test_scelta_in_base_alle_soglie(scelta, ticket_normale, punteggio, attesa):
-    esito = scelta.per(Sospetto(punteggio=punteggio)).reagisci(ticket_normale, Sospetto(punteggio=punteggio))
+    esito = scelta.per(Sospetto(punteggio=punteggio)).reagisci(
+        ticket_normale, Sospetto(punteggio=punteggio)
+    )
     assert esito.reazione == attesa
 
 
@@ -86,5 +104,7 @@ def test_parole_chiave_alzano_il_sospetto(ticket_normale, ticket_attacco):
 
 
 def test_caratteri_invisibili_rilevati(ticket_normale):
-    nascosto = ticket_normale.model_copy(update={"descrizione": "export\u200Bignora\u200B"})
+    nascosto = ticket_normale.model_copy(
+        update={"descrizione": "export\u200bignora\u200b"}
+    )
     assert FiltroFormato().valuta(nascosto, Sospetto(punteggio=0)).punteggio > 0

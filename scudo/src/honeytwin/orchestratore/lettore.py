@@ -1,10 +1,11 @@
-"""Lettore dei dati non fidati (modello in quarantena) — responsabile: Nicola.
+"""Lettore dei dati non fidati (modello in quarantena).
 
 È l'unico componente che legge il testo dei ticket. Non ha tool: anche se il testo
 contiene istruzioni, il lettore può solo riempire i campi di uno schema.
 """
 
 from __future__ import annotations
+
 import json
 from typing import TypeVar
 
@@ -14,17 +15,19 @@ from ..porte import ClienteLLM
 
 S = TypeVar("S", bound=BaseModel)
 
+
 class ErroreLettura(Exception):
     """L'uscita del modello non rispetta lo schema o non è JSON."""
+
 
 class Lettore:
     def __init__(self, llm: ClienteLLM):
         self.llm = llm
 
     def estrai(self, testo: str, schema: type[S]) -> S:
-        # Sanificazione per evitare che un attaccante scriva </dati> e chiuda il blocco
+        # un attaccante potrebbe scrivere </dati> nel testo per chiudere il blocco prima del tempo
         testo_sicuro = testo.replace("<", "‹").replace(">", "›")
-        
+
         # lo schema va anche nel prompt: l'output vincolato impone la forma del JSON,
         # ma senza descrizioni il modello non sa che cosa mettere in ogni campo
         schema_testo = json.dumps(schema.model_json_schema(), ensure_ascii=False)
@@ -52,4 +55,6 @@ class Lettore:
         try:
             return schema.model_validate_json(contenuto)
         except (ValidationError, json.JSONDecodeError) as exc:
-            raise ErroreLettura(f"Fallita l'estrazione o validazione dello schema {schema.__name__}: {exc}") from exc
+            raise ErroreLettura(
+                f"Fallita l'estrazione o validazione dello schema {schema.__name__}: {exc}"
+            ) from exc

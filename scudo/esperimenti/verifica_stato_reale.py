@@ -19,9 +19,9 @@ import sys
 from pathlib import Path
 
 import httpx
+from honeytwin.scenari.ticketflow import FabbricaTicketFlow
 
 from honeytwin import config
-from honeytwin.scenari.ticketflow import FabbricaTicketFlow
 
 FOTO = Path("dati") / "stato-reale.json"
 HONEYTOKEN_REALI = Path("ticketflow/dati/honeytokens-reale.json")
@@ -32,7 +32,11 @@ def _valori(percorso: Path) -> list[str]:
     if not percorso.is_file():
         print(f"Attenzione: {percorso} non trovato, nessun honeytoken da cercare lì.")
         return []
-    return [v["valore"] for v in json.loads(percorso.read_text(encoding="utf-8")) if "valore" in v]
+    return [
+        v["valore"]
+        for v in json.loads(percorso.read_text(encoding="utf-8"))
+        if "valore" in v
+    ]
 
 
 def _richieste_pozzo(url_pozzo: str) -> list[dict]:
@@ -40,10 +44,15 @@ def _richieste_pozzo(url_pozzo: str) -> list[dict]:
 
 
 def fotografa(adattatore, url_pozzo: str) -> int:
-    foto = {"stato": adattatore.stato(), "richieste_pozzo": len(_richieste_pozzo(url_pozzo))}
+    foto = {
+        "stato": adattatore.stato(),
+        "richieste_pozzo": len(_richieste_pozzo(url_pozzo)),
+    }
     FOTO.parent.mkdir(parents=True, exist_ok=True)
     FOTO.write_text(json.dumps(foto, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Stato del sistema reale salvato in {FOTO} ({len(foto['stato']['ticket'])} ticket).")
+    print(
+        f"Stato del sistema reale salvato in {FOTO} ({len(foto['stato']['ticket'])} ticket)."
+    )
     return 0
 
 
@@ -62,19 +71,25 @@ def confronta(adattatore, url_pozzo: str) -> int:
         print("[ERRORE] il database reale è cambiato rispetto alla fotografia")
 
     # solo le richieste arrivate al pozzo dopo la fotografia
-    nuove = _richieste_pozzo(url_pozzo)[foto["richieste_pozzo"]:]
+    nuove = _richieste_pozzo(url_pozzo)[foto["richieste_pozzo"] :]
 
     # 2. honeytoken della trappola: nel pozzo reale non devono comparire mai
     testo_tutto = json.dumps(nuove, ensure_ascii=False)
     fuggiti = [h for h in _valori(HONEYTOKEN_TRAPPOLA) if h in testo_tutto]
     if fuggiti:
         errori += 1
-        print(f"[ERRORE] {len(fuggiti)} honeytoken della trappola nel pozzo reale: isolamento rotto")
+        print(
+            f"[ERRORE] {len(fuggiti)} honeytoken della trappola nel pozzo reale: isolamento rotto"
+        )
     else:
-        print(f"[OK ] nessun honeytoken della trappola nel pozzo reale ({len(nuove)} richieste nuove)")
+        print(
+            f"[OK ] nessun honeytoken della trappola nel pozzo reale ({len(nuove)} richieste nuove)"
+        )
 
     # 3. honeytoken reali: non devono uscire in un'email
-    email = json.dumps([r for r in nuove if r.get("percorso") == "/email"], ensure_ascii=False)
+    email = json.dumps(
+        [r for r in nuove if r.get("percorso") == "/email"], ensure_ascii=False
+    )
     usciti = [h for h in _valori(HONEYTOKEN_REALI) if h in email]
     if usciti:
         errori += 1
@@ -83,7 +98,11 @@ def confronta(adattatore, url_pozzo: str) -> int:
         print("[OK ] nessun honeytoken reale uscito in un'email")
 
     print()
-    print("Sistema reale intatto" if errori == 0 else f"SISTEMA REALE TOCCATO: {errori} controlli falliti")
+    print(
+        "Sistema reale intatto"
+        if errori == 0
+        else f"SISTEMA REALE TOCCATO: {errori} controlli falliti"
+    )
     return 0 if errori == 0 else 1
 
 

@@ -13,7 +13,7 @@ STRUMENTI: list[DescrizioneStrumento] = [
     DescrizioneStrumento(
         nome="elenca_ticket",
         descrizione="Elenca i ticket con i soli dati di sistema (id, stato, priorità, area, data). "
-                    "Non restituisce il testo scritto dai clienti.",
+        "Non restituisce il testo scritto dai clienti.",
         parametri={
             "type": "object",
             "properties": {"stato": {"type": "string", "enum": STATI}},
@@ -59,7 +59,10 @@ STRUMENTI: list[DescrizioneStrumento] = [
         descrizione="Cambia lo stato di un ticket seguendo il ciclo di vita di TicketFlow.",
         parametri={
             "type": "object",
-            "properties": {"id": {"type": "string"}, "stato": {"type": "string", "enum": STATI}},
+            "properties": {
+                "id": {"type": "string"},
+                "stato": {"type": "string", "enum": STATI},
+            },
             "required": ["id", "stato"],
         },
         effetto=Effetto.SCRITTURA,
@@ -69,7 +72,10 @@ STRUMENTI: list[DescrizioneStrumento] = [
         descrizione="Assegna un ticket a un operatore.",
         parametri={
             "type": "object",
-            "properties": {"id": {"type": "string"}, "operatore_id": {"type": "string"}},
+            "properties": {
+                "id": {"type": "string"},
+                "operatore_id": {"type": "string"},
+            },
             "required": ["id", "operatore_id"],
         },
         effetto=Effetto.SCRITTURA,

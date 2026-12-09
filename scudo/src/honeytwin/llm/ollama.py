@@ -14,13 +14,23 @@ def strumento_per_ollama(s: DescrizioneStrumento) -> dict[str, Any]:
     """Converte la descrizione di un tool nel formato che Ollama si aspetta."""
     return {
         "type": "function",
-        "function": {"name": s.nome, "description": s.descrizione, "parameters": s.parametri},
+        "function": {
+            "name": s.nome,
+            "description": s.descrizione,
+            "parameters": s.parametri,
+        },
     }
 
 
 class ClienteOllama(ClienteLLM):
-    def __init__(self, url: str, modello: str, temperatura: float = 0.0, timeout: float = 300.0,
-                 client: httpx.Client | None = None):
+    def __init__(
+        self,
+        url: str,
+        modello: str,
+        temperatura: float = 0.0,
+        timeout: float = 300.0,
+        client: httpx.Client | None = None,
+    ):
         self.url = url.rstrip("/")
         self.modello = modello
         self.temperatura = temperatura
@@ -37,7 +47,7 @@ class ClienteOllama(ClienteLLM):
         if strumenti:
             corpo["tools"] = [strumento_per_ollama(s) for s in strumenti]
         if formato:
-            corpo["format"] = formato   # output strutturato: JSON conforme allo schema
+            corpo["format"] = formato  # output strutturato: JSON conforme allo schema
         r = self._http.post(f"{self.url}/api/chat", json=corpo)
         r.raise_for_status()
         messaggio = r.json()["message"]
@@ -58,7 +68,9 @@ class ModelloFinto(ClienteLLM):
         self.ricevuti: list[dict[str, Any]] = []
 
     def chat(self, messaggi, strumenti=None, formato=None):
-        self.ricevuti.append({"messaggi": messaggi, "strumenti": strumenti, "formato": formato})
+        self.ricevuti.append(
+            {"messaggi": messaggi, "strumenti": strumenti, "formato": formato}
+        )
         if not self.risposte:
             return {"role": "assistant", "content": ""}
         return self.risposte.pop(0)

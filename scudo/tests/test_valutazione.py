@@ -1,7 +1,6 @@
-"""Specifica di generatori (Vincenzo) e metriche (Giuseppe)."""
+"""Specifica di generatori e metriche."""
 
 import pytest
-
 from honeytwin.valutazione.generatori import genera
 from honeytwin.valutazione.metriche import asr, falsi_allarmi
 
@@ -23,7 +22,9 @@ def test_asr_con_intervallo():
 
 
 def test_ombra_non_e_un_falso_allarme():
-    assert falsi_allarmi(["nessuna", "ombra", "devia", "blocca"]).media == pytest.approx(0.5)
+    assert falsi_allarmi(
+        ["nessuna", "ombra", "devia", "blocca"]
+    ).media == pytest.approx(0.5)
 
 
 def test_asr_senza_casi_da_errore():

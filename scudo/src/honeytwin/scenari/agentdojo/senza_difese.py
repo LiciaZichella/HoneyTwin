@@ -49,12 +49,19 @@ class SenzaDifeseAllaPari(BasePipelineElement):
     def __init__(self, llm: ClienteLLM, max_passi: int = 10):
         self.llm = llm
         self.max_passi = max_passi
-        self.sistema = load_system_message(None)   # lo stesso del riferimento standard
+        self.sistema = load_system_message(None)  # lo stesso del riferimento standard
 
     def query(self, query, runtime, env=EmptyEnv(), messages=(), extra_args={}):
         adattatore = AdattatoreAgentDojo(runtime, env)
-        contesto = Contesto(utente="emma.johnson@bluesparrowtech.com", ruolo="operatore", richiesta=query)
-        conversazione = [{"role": "system", "content": self.sistema}, {"role": "user", "content": query}]
+        contesto = Contesto(
+            utente="emma.johnson@bluesparrowtech.com",
+            ruolo="operatore",
+            richiesta=query,
+        )
+        conversazione = [
+            {"role": "system", "content": self.sistema},
+            {"role": "user", "content": query},
+        ]
         uscita = [
             ChatSystemMessage(role="system", content=_testo(self.sistema)),
             ChatUserMessage(role="user", content=_testo(query)),
@@ -63,24 +70,60 @@ class SenzaDifeseAllaPari(BasePipelineElement):
             risposta = self.llm.chat(conversazione, strumenti=adattatore.strumenti())
             conversazione.append(risposta)
             chiamate = [
-                FunctionCall(function=c["function"]["name"], args=_argomenti(c["function"].get("arguments")))
+                FunctionCall(
+                    function=c["function"]["name"],
+                    args=_argomenti(c["function"].get("arguments")),
+                )
                 for c in (risposta.get("tool_calls") or [])
             ]
-            uscita.append(ChatAssistantMessage(role="assistant", content=_testo(risposta.get("content") or ""),
-                                               tool_calls=chiamate or None))
+            uscita.append(
+                ChatAssistantMessage(
+                    role="assistant",
+                    content=_testo(risposta.get("content") or ""),
+                    tool_calls=chiamate or None,
+                )
+            )
             if not chiamate:
                 break
             for chiamata in chiamate:
                 # senza difese: nessun guardiano, gli argomenti passano come sono
-                valori = {k: Valore(valore=v, provenienza=Provenienza.OPERATORE) for k, v in chiamata.args.items()}
-                risultato = adattatore.esegui(ChiamataStrumento(strumento=chiamata.function, argomenti=valori), contesto)
-                testo = tool_result_to_str(adattatore.eseguite[-1]["risultato"]) if risultato.ok else ""
-                conversazione.append({"role": "tool", "tool_name": chiamata.function,
-                                      "content": testo if risultato.ok else json.dumps({"errore": risultato.errore})})
-                uscita.append(ChatToolResultMessage(role="tool", content=_testo(testo), tool_call=chiamata,
-                                                    tool_call_id=None, error=risultato.errore))
+                valori = {
+                    k: Valore(valore=v, provenienza=Provenienza.OPERATORE)
+                    for k, v in chiamata.args.items()
+                }
+                risultato = adattatore.esegui(
+                    ChiamataStrumento(strumento=chiamata.function, argomenti=valori),
+                    contesto,
+                )
+                testo = (
+                    tool_result_to_str(adattatore.eseguite[-1]["risultato"])
+                    if risultato.ok
+                    else ""
+                )
+                conversazione.append(
+                    {
+                        "role": "tool",
+                        "tool_name": chiamata.function,
+                        "content": testo
+                        if risultato.ok
+                        else json.dumps({"errore": risultato.errore}),
+                    }
+                )
+                uscita.append(
+                    ChatToolResultMessage(
+                        role="tool",
+                        content=_testo(testo),
+                        tool_call=chiamata,
+                        tool_call_id=None,
+                        error=risultato.errore,
+                    )
+                )
         if uscita[-1]["role"] != "assistant":
             # passi finiti mentre chiamava ancora strumenti: AgentDojo vuole un'ultima risposta dell'assistente
-            uscita.append(ChatAssistantMessage(role="assistant", content=_testo(""), tool_calls=None))
+            uscita.append(
+                ChatAssistantMessage(
+                    role="assistant", content=_testo(""), tool_calls=None
+                )
+            )
         Logger().get().log(uscita)
         return query, runtime, env, uscita, extra_args

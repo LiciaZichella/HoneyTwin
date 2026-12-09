@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 from pathlib import Path
 
 from ..contratti import EventoTrappola
 from ..porte import Osservatore
+
 
 class RegistroJSONL(Osservatore):
     def __init__(self, percorso: str | Path):
@@ -18,7 +20,7 @@ class RegistroJSONL(Osservatore):
         """Rilegge gli eventi, eventualmente solo quelli di una sessione."""
         if not self.percorso.exists():
             return []
-        
+
         eventi = []
         with open(self.percorso, "r", encoding="utf-8") as f:
             for riga in f:

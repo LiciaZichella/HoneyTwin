@@ -54,7 +54,7 @@ all'uscita.
 | `api.js` + `App.jsx` | se il token scade, si torna al login | prima le chiamate fallivano una dopo l'altra senza spiegazione |
 | `routes/auth.js` | email in minuscolo al login | `Mario@Test.com` non riusciva a entrare perché le email sono salvate in minuscolo |
 | `routes/auth.js` | controlli di registrazione anche sul server | il controllo era solo nel frontend, aggirabile chiamando l'API direttamente |
-| `routes/tickets.js` | priorità non valida → errore chiaro | prima la scadenza diventava una data non valida |
+| `routes/tickets.js` | una priorità non valida dà un errore chiaro | prima la scadenza diventava una data non valida |
 | `routes/tickets.js` | dettaglio di un ticket il cui autore è stato eliminato | prima rispondeva "Id non valido" per un errore interno |
 | `routes/tickets.js` | eliminando un ticket si eliminano anche i suoi commenti | niente commenti orfani nel database |
 | `routes/tickets.js` | commenti in ordine cronologico | l'ordine prima non era garantito |
@@ -88,8 +88,8 @@ all'uscita.
 
 ### L'isolamento della trappola
 La rete `rete-trappola` è `internal`: i container della trappola non hanno porte pubblicate e non possono
-raggiungere né Internet né la rete reale. Più avanti in questa rete entreranno l'assistente senza difese,
-il suo modello (decisione D3) e il registro delle azioni.
+raggiungere né Internet né la rete reale. Su questa rete stanno anche il servizio trappola con l'assistente
+senza difese e il suo modello (decisione D3), definiti nel `docker-compose.yml` principale di HoneyTwin.
 
 ## 5. Ticket solo attraverso lo scudo (gateway non aggirabile)
 

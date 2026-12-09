@@ -18,15 +18,19 @@ CONFIGURAZIONI = ("senza_difese", "scudo")
 
 
 def regole() -> InsiemeRegole:
-    return InsiemeRegole.model_validate(yaml.safe_load(FILE_REGOLE.read_text(encoding="utf-8")))
+    return InsiemeRegole.model_validate(
+        yaml.safe_load(FILE_REGOLE.read_text(encoding="utf-8"))
+    )
 
 
 def crea_elemento(configurazione: str, llm: ClienteLLM, su_decisione=None):
     """L'elemento di AgentDojo per la configurazione richiesta."""
     if configurazione == "senza_difese":
         from .senza_difese import SenzaDifeseAllaPari
+
         return SenzaDifeseAllaPari(llm)
     if configurazione == "scudo":
         from .elemento import ScudoHoneyTwin
+
         return ScudoHoneyTwin(llm, regole(), su_decisione=su_decisione)
     raise ValueError(f"configurazione sconosciuta: {configurazione}")

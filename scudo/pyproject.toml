@@ -30,6 +30,5 @@ honeytwin = ["scenari/*/*.yaml"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-  "da_fare: test di specifica di un componente non ancora implementato (atteso fallire con NotImplementedError)",
   "integrazione: richiede TicketFlow in Docker (docker compose up)",
 ]

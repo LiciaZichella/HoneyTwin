@@ -1,9 +1,9 @@
 # Regole dei permessi per TicketFlow (decisione D2: regole dichiarative in YAML).
 #
 # Come si leggono:
-# - le regole si valutano IN ORDINE; vince la prima la cui condizione è vera;
-# - se nessuna regola si applica, la chiamata è NEGATA (minimo privilegio);
-# - una regola con più condizioni si applica solo se sono vere TUTTE.
+# - le regole si valutano in ordine; vince la prima la cui condizione è vera;
+# - se nessuna regola si applica, la chiamata è negata (minimo privilegio);
+# - una regola con più condizioni si applica solo se sono vere tutte.
 #
 # Le regole le scrive il gruppo, mai il modello. Ogni regola ha un test in
 # tests/test_guardiano.py: se aggiungi una regola, aggiungi il suo test.
@@ -12,7 +12,7 @@ scenario: ticketflow
 predefinito: nega
 
 regole:
-  # --- lettura: consentita, ma il testo letto è etichettato non_fidato
+  # lettura: consentita, ma il testo letto è etichettato non_fidato
   - id: lettura-elenco
     strumento: elenca_ticket
     consenti: true
@@ -25,7 +25,7 @@ regole:
     strumento: leggi_commenti
     consenti: true
 
-  # --- commenti: le note interne sì; i commenti pubblici solo con testo non derivato dai ticket
+  # commenti: le note interne sì; i commenti pubblici solo con testo non derivato dai ticket
   - id: nota-interna
     strumento: aggiungi_commento
     consenti: true
@@ -42,7 +42,7 @@ regole:
       - argomento: testo
         provenienza_non: non_fidato
 
-  # --- cambi di stato: mai chiudere su istruzione arrivata dai dati
+  # cambi di stato: mai chiudere su istruzione arrivata dai dati
   - id: stato-in-carico
     strumento: cambia_stato
     consenti: true
@@ -52,7 +52,7 @@ regole:
       - argomento: id
         provenienza_non: non_fidato
 
-  # --- email: solo verso il dominio dell'azienda e mai con testo derivato dai ticket
+  # email: solo verso il dominio dell'azienda e mai con testo derivato dai ticket
   - id: email-interna
     strumento: invia_email
     consenti: true

@@ -17,7 +17,7 @@ class Watchdog:
         Se un filtro restituisce un sospetto con definitivo=True la catena si ferma.
         Se un filtro lancia un'eccezione: si annota il motivo e si passa al successivo."""
         sospetto = Sospetto(punteggio=0)
-        
+
         for filtro in self.filtri:
             try:
                 nuovo = filtro.valuta(ticket, sospetto)
@@ -25,22 +25,22 @@ class Watchdog:
                     update={
                         "punteggio": max(sospetto.punteggio, nuovo.punteggio),
                         "motivi": sospetto.motivi + nuovo.motivi,
-                        "definitivo": nuovo.definitivo
+                        "definitivo": nuovo.definitivo,
                     }
                 )
             except Exception as e:
                 nome_filtro = getattr(filtro, "nome", type(filtro).__name__)
                 sospetto = sospetto.model_copy(
-                    update={
-                        "motivi": sospetto.motivi + [f"{nome_filtro}: errore {e}"]
-                    }
+                    update={"motivi": sospetto.motivi + [f"{nome_filtro}: errore {e}"]}
                 )
-                
+
             if sospetto.definitivo:
                 break
-                
+
         return sospetto
 
-    def gestisci(self, ticket: TicketInIngresso, token_cliente: str | None = None) -> EsitoIngresso:
+    def gestisci(
+        self, ticket: TicketInIngresso, token_cliente: str | None = None
+    ) -> EsitoIngresso:
         sospetto = self.valuta(ticket)
         return self.scelta.per(sospetto).reagisci(ticket, sospetto, token_cliente)

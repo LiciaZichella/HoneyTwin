@@ -979,7 +979,7 @@ textarea {
     padding-top: 60px;
   }
 }
-/* --- aggiunte per React Router --- */
+/* aggiunte per React Router */
 .barra a.marchio {
   text-decoration: none; /* il marchio ora è un link alla board */
 }
