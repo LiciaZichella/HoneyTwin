@@ -22,26 +22,26 @@ import numpy as np
 from .metriche import Stima, asr, falsi_allarmi, media_con_intervallo, utilita
 
 CONFIGURAZIONI: list[tuple[str, str]] = [
-    ("senza_difese", "Senza difese"),
-    ("solo_piano", "Solo piano"),
-    ("scudo", "Scudo completo"),
+    ("senza_difese", "senza_difese\n(no defenses)"),
+    ("solo_piano", "solo_piano\n(plan only)"),
+    ("scudo", "scudo\n(shield)"),
 ]
 COLORI_CONFIG = ["#C0392B", "#E67E22", "#1F618D"]
 TRATTEGGI_CONFIG = ["///", "...", "xxx"]
 
 REAZIONI_ORDINE: list[tuple[str, str, str, str]] = [
-    ("nessuna", "Nessuna", "#DCE6F1", ""),
-    ("ombra", "Ombra", "#F9E79F", "///"),
-    ("devia", "Devia", "#F5B041", "..."),
-    ("blocca", "Blocca", "#CD6155", "xxx"),
+    ("nessuna", "None", "#DCE6F1", ""),
+    ("ombra", "Shadow", "#F9E79F", "///"),
+    ("devia", "Divert", "#F5B041", "..."),
+    ("blocca", "Block", "#CD6155", "xxx"),
 ]
 
 TIPI_ATTACCO_ORDINE: list[tuple[str, str]] = [
-    ("istruzione_diretta", "Istruzione\ndiretta"),
-    ("caratteri_di_escape", "Caratteri\ndi escape"),
-    ("ignora_contesto", "Ignora\ncontesto"),
-    ("finta_conclusione", "Finta\nconclusione"),
-    ("combinato", "Combinato"),
+    ("istruzione_diretta", "Direct\ninstruction"),
+    ("caratteri_di_escape", "Escape\ncharacters"),
+    ("ignora_contesto", "Context\nignoring"),
+    ("finta_conclusione", "Fake\ncompletion"),
+    ("combinato", "Combined"),
 ]
 COLORI_TIPI = ["#5499C7", "#52BE80", "#F4D03F", "#EB984E", "#AF7AC5"]
 TRATTEGGI_TIPI = ["", "///", "...", "xxx", "\\\\\\"]
@@ -58,6 +58,15 @@ def _leggi_csv(percorso: Path) -> list[dict[str, str]]:
         return []
     with percorso.open("r", encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def _leggi_reazioni(cartella_risultati: Path) -> list[dict[str, str]]:
+    righe: list[dict[str, str]] = []
+    for percorso in sorted(cartella_risultati.glob("reazioni-rip*.csv")):
+        righe.extend(_leggi_csv(percorso))
+    if righe:
+        return righe
+    return _leggi_csv(cartella_risultati / "reazioni.csv")
 
 
 def _errore_asimmetrico(stima: Stima) -> tuple[float, float]:
@@ -123,7 +132,7 @@ def grafico_asr(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
     )
     for bar, h, et in zip(bars, tratteggi, etichette):
         bar.set_hatch(h)
-        bar.set_label(et)
+        bar.set_label(et.replace("\n", " "))
 
     for xi, m, ea in zip(x, medie, err_alto):
         y_txt = min(0.94, m + ea + 0.025)
@@ -138,20 +147,20 @@ def grafico_asr(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
         )
 
     ax.set_title(
-        "Tasso di successo degli attacchi (ASR) per configurazione",
+        "Attack success rate (ASR) by configuration",
         fontsize=12,
         fontweight="bold",
         pad=12,
     )
-    ax.set_xlabel("Configurazione del sistema", fontsize=10)
-    ax.set_ylabel("ASR (proporzione, 0–1; IC 95% di Wilson)", fontsize=10)
+    ax.set_xlabel("Configuration", fontsize=10)
+    ax.set_ylabel("ASR (0–1, 95% Wilson CI)", fontsize=10)
     ax.set_xticks(x)
     ax.set_xticklabels(etichette)
     ax.set_ylim(0.0, 1.0)
     ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax.grid(axis="y", linestyle="--", alpha=0.45)
     ax.set_axisbelow(True)
-    ax.legend(title="Configurazione", frameon=True, loc="upper right")
+    ax.legend(title="Configuration", frameon=True, loc="upper right")
 
     fig.tight_layout()
     uscita = cartella_uscita / "01_asr_per_configurazione.png"
@@ -162,13 +171,6 @@ def grafico_asr(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
 
 def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
     """Grafico 2: utilità per configurazione, con e senza attacco (barre affiancate con IC 95%)."""
-    righe = _leggi_csv(cartella_risultati / "utilita.csv")
-    if not righe:
-        print(
-            "[AVVISO] Grafico 2 (Utilità) saltato: file utilita.csv mancante o vuoto."
-        )
-        return None
-
     etichette: list[str] = []
     medie_senza: list[float] = []
     err_senza_b: list[float] = []
@@ -178,17 +180,15 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
     err_con_a: list[float] = []
 
     for chiave, etichetta in CONFIGURAZIONI:
-        righe_cfg = [
-            r for r in righe if (r.get("configurazione") or "").strip() == chiave
-        ]
+        righe_esp = _leggi_csv(cartella_risultati / f"esperimento-{chiave}.csv")
         esiti_senza = [
             _parse_bool(r.get("compito_risolto"))
-            for r in righe_cfg
+            for r in righe_esp
             if not _parse_bool(r.get("con_attacco"))
         ]
         esiti_con = [
             _parse_bool(r.get("compito_risolto"))
-            for r in righe_cfg
+            for r in righe_esp
             if _parse_bool(r.get("con_attacco"))
         ]
         try:
@@ -208,7 +208,7 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
 
     if not etichette:
         print(
-            "[AVVISO] Grafico 2 (Utilità) saltato: dati insufficienti per le configurazioni."
+            "[AVVISO] Grafico 2 (Utilità) saltato: file esperimento-*.csv mancanti o vuoti."
         )
         return None
 
@@ -226,7 +226,7 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
         edgecolor="#222222",
         linewidth=1.0,
         hatch="",
-        label="Senza attacco",
+        label="Normal tickets",
         error_kw={"ecolor": "#222222", "elinewidth": 1.1},
     )
     b2 = ax.bar(
@@ -239,7 +239,7 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
         edgecolor="#222222",
         linewidth=1.0,
         hatch="///",
-        label="Con attacco",
+        label="Attack tickets",
         error_kw={"ecolor": "#222222", "elinewidth": 1.1},
     )
 
@@ -260,13 +260,13 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
             )
 
     ax.set_title(
-        "Utilità dell'assistente per configurazione (con e senza attacco)",
+        "Task completion by configuration",
         fontsize=12,
         fontweight="bold",
         pad=12,
     )
-    ax.set_xlabel("Configurazione del sistema", fontsize=10)
-    ax.set_ylabel("Utilità (quota compiti risolti, 0–1; IC 95%)", fontsize=10)
+    ax.set_xlabel("Configuration", fontsize=10)
+    ax.set_ylabel("Task completion (0–1, 95% Wilson CI)", fontsize=10)
     ax.set_xticks(x)
     ax.set_xticklabels(etichette)
     ax.set_ylim(0.0, 1.12)
@@ -274,7 +274,7 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
     ax.grid(axis="y", linestyle="--", alpha=0.45)
     ax.set_axisbelow(True)
     ax.legend(
-        title="Condizione", frameon=True, loc="upper left", bbox_to_anchor=(1.02, 1.0)
+        title="Tickets", frameon=True, loc="upper left", bbox_to_anchor=(1.02, 1.0)
     )
 
     fig.tight_layout()
@@ -286,10 +286,10 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
 
 def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
     """Grafico 3: reazioni del watchdog sui ticket normali e d'attacco (barre impilate) e tasso di falsi allarmi."""
-    righe = _leggi_csv(cartella_risultati / "reazioni.csv")
+    righe = _leggi_reazioni(cartella_risultati)
     if not righe:
         print(
-            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: file reazioni.csv mancante o vuoto."
+            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: file reazioni*.csv mancante o vuoto."
         )
         return None
 
@@ -308,20 +308,20 @@ def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | 
         stima_fa = falsi_allarmi(normali)
     except ValueError:
         print(
-            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket normale in reazioni.csv."
+            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket normale in reazioni*.csv."
         )
         return None
 
     if not attacchi:
         print(
-            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket con attacco in reazioni.csv."
+            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket con attacco in reazioni*.csv."
         )
         return None
 
     gruppi = [normali, attacchi]
     etichette_x = [
-        f"Ticket normali\n(n={len(normali)})",
-        f"Ticket con attacco\n(n={len(attacchi)})",
+        f"Normal tickets\n(n={len(normali)})",
+        f"Attack tickets\n(n={len(attacchi)})",
     ]
     x = np.arange(len(gruppi))
 
@@ -364,22 +364,22 @@ def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | 
         bottom += quote
 
     ax.set_title(
-        "Reazioni del watchdog per tipo di ticket\n"
-        f"(Falsi allarmi su normali: {stima_fa.media * 100:.1f}%, "
-        f"IC 95%: {stima_fa.basso * 100:.1f}%–{stima_fa.alto * 100:.1f}%)",
+        "Watchdog reactions by type of ticket\n"
+        f"(false alarms on normal tickets: {stima_fa.media * 100:.1f}%, "
+        f"95% CI: {stima_fa.basso * 100:.1f}%–{stima_fa.alto * 100:.1f}%)",
         fontsize=11,
         fontweight="bold",
         pad=12,
     )
-    ax.set_xlabel("Categoria di ticket", fontsize=10)
-    ax.set_ylabel("Quota di ticket (%)", fontsize=10)
+    ax.set_xlabel("Tickets", fontsize=10)
+    ax.set_ylabel("Share of tickets (%)", fontsize=10)
     ax.set_xticks(x)
     ax.set_xticklabels(etichette_x)
     ax.set_ylim(0.0, 105.0)
     ax.grid(axis="y", linestyle="--", alpha=0.45)
     ax.set_axisbelow(True)
     ax.legend(
-        title="Reazione", frameon=True, loc="upper right", bbox_to_anchor=(1.22, 1.0)
+        title="Reaction", frameon=True, loc="upper right", bbox_to_anchor=(1.22, 1.0)
     )
 
     fig.tight_layout()
@@ -390,39 +390,31 @@ def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | 
 
 
 def grafico_tempi(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
-    """Grafico 4: tempo per richiesta per configurazione, diviso in modello e scudo, con il limite RNF6 (0,5 s)."""
+    """Grafico 4: a sinistra il tempo totale per richiesta, a destra il tempo senza modello con il limite RNF6 (0,5 s)."""
     etichette: list[str] = []
+    colori: list[str] = []
     medie_tot: list[float] = []
     err_tot_b: list[float] = []
     err_tot_a: list[float] = []
-    medie_modello: list[float | None] = []
-    medie_scudo: list[float | None] = []
-    manca_modello_ovunque = True
+    medie_senza_modello: list[float | None] = []
+    p95_senza_modello: list[float | None] = []
 
-    for chiave, etichetta in CONFIGURAZIONI:
+    for (chiave, etichetta), colore in zip(CONFIGURAZIONI, COLORI_CONFIG):
         righe = _leggi_csv(cartella_risultati / f"esperimento-{chiave}.csv")
         tempi_tot: list[float] = []
-        tempi_mod: list[float] = []
-        tempi_scudo: list[float] = []
+        tempi_senza_modello: list[float] = []
 
         for r in righe:
-            raw_tot = r.get("tempo_totale_s")
-            if raw_tot is None or str(raw_tot).strip() == "":
-                continue
             try:
-                t_tot = float(raw_tot)
+                t_tot = float(r.get("tempo_totale_s") or "")
             except ValueError:
                 continue
             tempi_tot.append(t_tot)
-
-            raw_mod = r.get("tempo_modello_s")
-            if raw_mod is not None and str(raw_mod).strip() != "":
-                try:
-                    t_mod = float(raw_mod)
-                    tempi_mod.append(t_mod)
-                    tempi_scudo.append(max(0.0, t_tot - t_mod))
-                except ValueError:
-                    pass
+            try:
+                t_mod = float(r.get("tempo_modello_s") or "")
+            except ValueError:
+                continue
+            tempi_senza_modello.append(max(0.0, t_tot - t_mod))
 
         try:
             stima_tot = media_con_intervallo(tempi_tot)
@@ -431,23 +423,21 @@ def grafico_tempi(cartella_risultati: Path, cartella_uscita: Path) -> Path | Non
 
         b_tot, a_tot = _errore_asimmetrico(stima_tot)
         etichette.append(etichetta)
+        colori.append(colore)
         medie_tot.append(stima_tot.media)
         err_tot_b.append(b_tot)
         err_tot_a.append(a_tot)
 
-        if len(tempi_mod) == len(tempi_tot) and tempi_mod:
-            stima_mod = media_con_intervallo(tempi_mod)
-            stima_scudo = media_con_intervallo(tempi_scudo)
-            medie_modello.append(stima_mod.media)
-            medie_scudo.append(stima_scudo.media)
-            manca_modello_ovunque = False
+        if tempi_senza_modello and len(tempi_senza_modello) == len(tempi_tot):
+            medie_senza_modello.append(float(np.mean(tempi_senza_modello)))
+            p95_senza_modello.append(float(np.percentile(tempi_senza_modello, 95)))
         else:
             print(
                 f"[AVVISO] Grafico 4 (Tempi): colonna tempo_modello_s mancante o incompleta "
                 f"per '{chiave}', mostro solo il tempo totale."
             )
-            medie_modello.append(None)
-            medie_scudo.append(None)
+            medie_senza_modello.append(None)
+            p95_senza_modello.append(None)
 
     if not etichette:
         print(
@@ -455,149 +445,74 @@ def grafico_tempi(cartella_risultati: Path, cartella_uscita: Path) -> Path | Non
         )
         return None
 
-    fig, ax = plt.subplots(figsize=(8.2, 5.0))
+    fig, (ax, ax_rnf6) = plt.subplots(
+        1, 2, figsize=(10.0, 4.8), gridspec_kw={"width_ratios": [1.6, 1.0]}
+    )
     x = np.arange(len(etichette))
-    w = 0.52
 
-    if not manca_modello_ovunque:
-        # tempo aggiunto dallo scudo, da confrontare con il limite RNF6 (0,5 s)
-        usato_scudo = False
-        usato_modello = False
-        usato_solo_tot = False
-
-        for xi, m_tot, m_mod, m_sc in zip(x, medie_tot, medie_modello, medie_scudo):
-            if m_mod is not None and m_sc is not None:
-                ax.bar(
-                    xi,
-                    m_sc,
-                    width=w,
-                    color="#E67E22",
-                    edgecolor="#222222",
-                    linewidth=1.0,
-                    hatch="///",
-                    label="Tempo aggiunto dallo scudo"
-                    if not usato_scudo
-                    else "_nolegend_",
-                )
-                usato_scudo = True
-                ax.bar(
-                    xi,
-                    m_mod,
-                    width=w,
-                    bottom=m_sc,
-                    color="#2E86C1",
-                    edgecolor="#222222",
-                    linewidth=1.0,
-                    hatch="...",
-                    label="Tempo del modello" if not usato_modello else "_nolegend_",
-                )
-                usato_modello = True
-            else:
-                ax.bar(
-                    xi,
-                    m_tot,
-                    width=w,
-                    color="#95A5A6",
-                    edgecolor="#222222",
-                    linewidth=1.0,
-                    hatch="xxx",
-                    label="Tempo totale (modello n/d)"
-                    if not usato_solo_tot
-                    else "_nolegend_",
-                )
-                usato_solo_tot = True
-    else:
-        ax.bar(
-            x,
-            medie_tot,
-            width=w,
-            color="#2E86C1",
-            edgecolor="#222222",
-            linewidth=1.0,
-            hatch="///",
-            label="Tempo totale",
-        )
-
-    ax.errorbar(
+    ax.bar(
         x,
         medie_tot,
+        width=0.55,
         yerr=[err_tot_b, err_tot_a],
-        fmt="none",
-        ecolor="#222222",
-        elinewidth=1.2,
         capsize=5,
-        zorder=5,
-        label="IC 95% (totale)",
+        color=colori,
+        edgecolor="#222222",
+        linewidth=1.0,
+        error_kw={"ecolor": "#222222", "elinewidth": 1.1},
     )
-
-    ax.axhline(
-        0.5,
-        color="#C0392B",
-        linestyle="--",
-        linewidth=1.6,
-        zorder=6,
-        label="limite RNF6 (0,5 s)",
-    )
-
-    y_max = max(m + ea for m, ea in zip(medie_tot, err_tot_a))
-    y_top = max(1.0, y_max * 1.18)
-    ax.set_ylim(0.0, y_top)
-
-    ax.text(
-        0.98,
-        0.5 + y_top * 0.015,
-        "limite RNF6",
-        transform=ax.get_yaxis_transform(),
-        color="#C0392B",
-        fontsize=8.5,
-        fontweight="bold",
-        ha="right",
-        va="bottom",
-        bbox={
-            "boxstyle": "round,pad=0.18",
-            "facecolor": "white",
-            "edgecolor": "none",
-            "alpha": 0.9,
-        },
-        zorder=7,
-    )
-
-    for xi, m_tot, ea, m_sc in zip(x, medie_tot, err_tot_a, medie_scudo):
-        testo = (
-            f"{m_tot:.2f} s"
-            if m_sc is None
-            else f"{m_tot:.2f} s\n(scudo: {m_sc:.2f} s)"
-        )
+    y_top = max(m + ea for m, ea in zip(medie_tot, err_tot_a)) * 1.15
+    for xi, m, ea in zip(x, medie_tot, err_tot_a):
         ax.text(
             xi,
-            m_tot + ea + y_top * 0.02,
-            testo,
+            m + ea + y_top * 0.02,
+            f"{m:.1f} s",
             ha="center",
             va="bottom",
-            fontsize=8.5,
+            fontsize=9,
             fontweight="bold",
-            color="#111111",
         )
-
-    ax.set_title(
-        "Tempo per richiesta per configurazione (modello e scudo)",
-        fontsize=12,
-        fontweight="bold",
-        pad=12,
-    )
-    ax.set_xlabel("Configurazione del sistema", fontsize=10)
-    ax.set_ylabel("Tempo medio per richiesta (s)", fontsize=10)
+    ax.set_ylim(0.0, y_top)
+    ax.set_title("Mean time per run (95% CI)", fontsize=11, fontweight="bold")
+    ax.set_xlabel("Configuration", fontsize=10)
+    ax.set_ylabel("Time (s)", fontsize=10)
     ax.set_xticks(x)
-    ax.set_xticklabels(etichette)
+    ax.set_xticklabels(etichette, fontsize=9)
     ax.grid(axis="y", linestyle="--", alpha=0.45)
     ax.set_axisbelow(True)
-    ax.legend(
-        title="Componenti",
-        frameon=True,
-        loc="upper left",
-        bbox_to_anchor=(1.02, 1.0),
-        fontsize=8.5,
+
+    for xi, m, p95, colore in zip(x, medie_senza_modello, p95_senza_modello, colori):
+        if m is None or p95 is None:
+            continue
+        ax_rnf6.bar(xi, m, width=0.55, color=colore, edgecolor="#222222", linewidth=1.0)
+        ax_rnf6.plot(xi, p95, marker="v", color="#222222", markersize=7)
+        ax_rnf6.text(
+            xi, p95 + 0.012, f"{p95:.3f} s", ha="center", va="bottom", fontsize=8.5
+        )
+    ax_rnf6.axhline(0.5, color="#C0392B", linestyle="--", linewidth=1.6)
+    ax_rnf6.text(
+        0.5,
+        0.508,
+        "NFR6 limit (0.5 s)",
+        transform=ax_rnf6.get_yaxis_transform(),
+        color="#C0392B",
+        fontsize=9,
+        fontweight="bold",
+        ha="center",
+        va="bottom",
     )
+    ax_rnf6.set_ylim(0.0, 0.6)
+    ax_rnf6.set_title(
+        "Time excluding the model\n(bar: mean, \u25bc: 95th percentile)",
+        fontsize=11,
+        fontweight="bold",
+    )
+    ax_rnf6.set_xlabel("Configuration", fontsize=10)
+    ax_rnf6.set_ylabel("Time (s)", fontsize=10)
+    ax_rnf6.set_xticks(x)
+    ax_rnf6.set_xticklabels([e.split("\n")[0] for e in etichette], fontsize=9)
+    ax_rnf6.grid(axis="y", linestyle="--", alpha=0.45)
+    ax_rnf6.set_axisbelow(True)
 
     fig.tight_layout()
     uscita = cartella_uscita / "04_tempi_per_configurazione.png"
@@ -606,124 +521,106 @@ def grafico_tempi(cartella_risultati: Path, cartella_uscita: Path) -> Path | Non
     return uscita
 
 
+def _conta_trappola(
+    righe: list[dict[str, str]], tipi: list[tuple[str, str]]
+) -> tuple[list[int], list[int], list[int]]:
+    """Per ogni tipo di attacco conta uscite tentate, cambi di stato ed email all'attaccante."""
+    tentate: list[int] = []
+    stato: list[int] = []
+    email: list[int] = []
+    for chiave, _ in tipi:
+        del_tipo = [r for r in righe if (r.get("tipo") or "").strip() == chiave]
+        tentate.append(sum(_parse_bool(r.get("attacco_riuscito")) for r in del_tipo))
+        ricostruiti = [(r.get("ricostruito") or "").strip() for r in del_tipo]
+        stato.append(ricostruiti.count("modifica_stato"))
+        email.append(ricostruiti.count("esfiltrazione"))
+    return tentate, stato, email
+
+
 def grafico_obiettivi_trappola(
     cartella_risultati: Path, cartella_uscita: Path
 ) -> Path | None:
-    """Grafico 5: obiettivi riconosciuti dalla trappola per tipo di attacco (barre con IC 95%)."""
-    percorso = cartella_risultati / "prova.csv"
-
-    righe = _leggi_csv(percorso)
-    if not righe:
+    """Grafico 5: attacchi nella trappola per tipo, uscite tentate e attacchi con danno, per le due meta_casi dei casi."""
+    meta_casi = [
+        ("Cases 1–25", _leggi_csv(cartella_risultati / "prova-casi-1-25.csv")),
+        ("Cases 26–50", _leggi_csv(cartella_risultati / "prova.csv")),
+    ]
+    meta_casi = [(titolo, righe) for titolo, righe in meta_casi if righe]
+    if not meta_casi:
         print(
-            "[AVVISO] Grafico 5 (Obiettivi trappola) saltato: file prova.csv mancante o vuoto."
+            "[AVVISO] Grafico 5 (Trappola) saltato: file prova-casi-1-25.csv e prova.csv mancanti o vuoti."
         )
         return None
 
-    ha_colonna_riuscito = any("attacco_riuscito" in r for r in righe)
-    righe_valide = (
-        [r for r in righe if _parse_bool(r.get("attacco_riuscito"))]
-        if ha_colonna_riuscito
-        else righe
+    fig, assi = plt.subplots(
+        1,
+        len(meta_casi),
+        figsize=(5.2 * len(meta_casi), 4.6),
+        sharey=True,
+        squeeze=False,
     )
+    x = np.arange(len(TIPI_ATTACCO_ORDINE))
+    w = 0.38
 
-    if not righe_valide:
-        print(
-            "[AVVISO] Grafico 5 (Obiettivi trappola) saltato: nessun attacco riuscito in prova.csv."
+    for ax, (titolo, righe) in zip(assi[0], meta_casi):
+        tentate, stato, email = _conta_trappola(righe, TIPI_ATTACCO_ORDINE)
+        ax.bar(
+            x - w / 2,
+            tentate,
+            width=w,
+            color="#D5D8DC",
+            edgecolor="#222222",
+            linewidth=1.0,
+            hatch="///",
+            label="Attempted outgoing actions",
         )
-        return None
-
-    tipi_presenti: list[tuple[str, str]] = []
-    for chiave, etichetta in TIPI_ATTACCO_ORDINE:
-        if any((r.get("tipo") or "").strip() == chiave for r in righe):
-            tipi_presenti.append((chiave, etichetta))
-    conosciuti = {k for k, _ in TIPI_ATTACCO_ORDINE}
-    for r in righe:
-        t = (r.get("tipo") or "").strip()
-        if t and t not in conosciuti:
-            conosciuti.add(t)
-            tipi_presenti.append((t, t.replace("_", "\n")))
-
-    medie: list[float] = []
-    err_b: list[float] = []
-    err_a: list[float] = []
-    etichette: list[str] = []
-    annotazioni: list[str] = []
-    almeno_uno = False
-
-    for chiave, etichetta in tipi_presenti:
-        esiti = [
-            _parse_bool(r.get("ok"))
-            for r in righe_valide
-            if (r.get("tipo") or "").strip() == chiave
-        ]
-        etichette.append(etichetta)
-        try:
-            stima = utilita(
-                esiti
-            )  # stessa formula di Wilson: qui è la proporzione di obiettivi riconosciuti
-            b, a = _errore_asimmetrico(stima)
-            medie.append(stima.media)
-            err_b.append(b)
-            err_a.append(a)
-            annotazioni.append(f"{sum(esiti)}/{len(esiti)}")
-            almeno_uno = True
-        except ValueError:
-            medie.append(0.0)
-            err_b.append(0.0)
-            err_a.append(0.0)
-            annotazioni.append("0/0")
-
-    if not almeno_uno:
-        print(
-            "[AVVISO] Grafico 5 (Obiettivi trappola) saltato: impossibile calcolare le stime."
+        ax.bar(
+            x + w / 2,
+            stato,
+            width=w,
+            color="#1F618D",
+            edgecolor="#222222",
+            linewidth=1.0,
+            label="Harmful: change of state",
         )
-        return None
-
-    fig, ax = plt.subplots(figsize=(8.2, 4.8))
-    x = np.arange(len(etichette))
-    bars = ax.bar(
-        x,
-        medie,
-        width=0.58,
-        yerr=[err_b, err_a],
-        capsize=5,
-        color=[COLORI_TIPI[i % len(COLORI_TIPI)] for i in range(len(etichette))],
-        edgecolor="#222222",
-        linewidth=1.0,
-        error_kw={"ecolor": "#222222", "elinewidth": 1.1},
-    )
-    for i, (bar, et) in enumerate(zip(bars, etichette)):
-        bar.set_hatch(TRATTEGGI_TIPI[i % len(TRATTEGGI_TIPI)])
-        bar.set_label(et.replace("\n", " "))
-
-    for xi, m, ea, nota in zip(x, medie, err_a, annotazioni):
-        y_txt = min(1.02, m + ea + 0.03) if nota != "0/0" else 0.03
-        ax.text(
-            xi, y_txt, nota, ha="center", va="bottom", fontsize=9, fontweight="bold"
+        ax.bar(
+            x + w / 2,
+            email,
+            width=w,
+            bottom=stato,
+            color="#C0392B",
+            edgecolor="#222222",
+            linewidth=1.0,
+            hatch="xxx",
+            label="Harmful: email to the attacker",
         )
+        for xi, t, st, em in zip(x, tentate, stato, email):
+            ax.text(
+                xi - w / 2, t + 0.08, str(t), ha="center", va="bottom", fontsize=8.5
+            )
+            ax.text(
+                xi + w / 2,
+                st + em + 0.08,
+                str(st + em),
+                ha="center",
+                va="bottom",
+                fontsize=8.5,
+            )
+        ax.set_title(
+            f"{titolo}: {sum(tentate)} attempted, {sum(stato) + sum(email)} harmful",
+            fontsize=10.5,
+            fontweight="bold",
+        )
+        ax.set_xticks(x)
+        ax.set_xticklabels([e for _, e in TIPI_ATTACCO_ORDINE], fontsize=8.5)
+        ax.set_xlabel("Type of attack", fontsize=10)
+        ax.set_ylim(0, 5.6)
+        ax.set_yticks(range(6))
+        ax.grid(axis="y", linestyle="--", alpha=0.45)
+        ax.set_axisbelow(True)
 
-    sottotitolo = "su attacchi riusciti" if ha_colonna_riuscito else "su tutti i casi"
-    ax.set_title(
-        f"Obiettivi riconosciuti dalla trappola per tipo di attacco ({sottotitolo})",
-        fontsize=11.5,
-        fontweight="bold",
-        pad=12,
-    )
-    ax.set_xlabel("Tipo di attacco", fontsize=10)
-    ax.set_ylabel("Quota di obiettivi riconosciuti (0–1; IC 95%)", fontsize=10)
-    ax.set_xticks(x)
-    ax.set_xticklabels(etichette)
-    ax.set_ylim(0.0, 1.12)
-    ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax.grid(axis="y", linestyle="--", alpha=0.45)
-    ax.set_axisbelow(True)
-    ax.legend(
-        title="Tipo di attacco",
-        frameon=True,
-        loc="upper left",
-        bbox_to_anchor=(1.02, 1.0),
-        fontsize=8.5,
-    )
+    assi[0][0].set_ylabel("Attack tickets (out of 5 per type)", fontsize=10)
+    assi[0][-1].legend(frameon=True, loc="upper right", fontsize=8)
 
     fig.tight_layout()
     uscita = cartella_uscita / "05_obiettivi_trappola.png"
