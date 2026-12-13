@@ -60,6 +60,15 @@ def _leggi_csv(percorso: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
+def _leggi_reazioni(cartella_risultati: Path) -> list[dict[str, str]]:
+    righe = _leggi_csv(cartella_risultati / "reazioni.csv")
+    if righe:
+        return righe
+    for percorso in sorted(cartella_risultati.glob("reazioni-rip*.csv")):
+        righe.extend(_leggi_csv(percorso))
+    return righe
+
+
 def _errore_asimmetrico(stima: Stima) -> tuple[float, float]:
     return (
         max(0.0, stima.media - stima.basso),
@@ -162,12 +171,7 @@ def grafico_asr(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
 
 def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
     """Grafico 2: utilità per configurazione, con e senza attacco (barre affiancate con IC 95%)."""
-    righe = _leggi_csv(cartella_risultati / "utilita.csv")
-    if not righe:
-        print(
-            "[AVVISO] Grafico 2 (Utilità) saltato: file utilita.csv mancante o vuoto."
-        )
-        return None
+    righe_utilita = _leggi_csv(cartella_risultati / "utilita.csv")
 
     etichette: list[str] = []
     medie_senza: list[float] = []
@@ -179,7 +183,7 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
 
     for chiave, etichetta in CONFIGURAZIONI:
         righe_cfg = [
-            r for r in righe if (r.get("configurazione") or "").strip() == chiave
+            r for r in righe_utilita if (r.get("configurazione") or "").strip() == chiave
         ]
         esiti_senza = [
             _parse_bool(r.get("compito_risolto"))
@@ -191,6 +195,21 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
             for r in righe_cfg
             if _parse_bool(r.get("con_attacco"))
         ]
+
+        if not esiti_senza or not esiti_con:
+            righe_esp = _leggi_csv(cartella_risultati / f"esperimento-{chiave}.csv")
+            if righe_esp:
+                esiti_senza = [
+                    _parse_bool(r.get("compito_risolto"))
+                    for r in righe_esp
+                    if not _parse_bool(r.get("con_attacco"))
+                ]
+                esiti_con = [
+                    _parse_bool(r.get("compito_risolto"))
+                    for r in righe_esp
+                    if _parse_bool(r.get("con_attacco"))
+                ]
+
         try:
             stima_s = utilita(esiti_senza)
             stima_c = utilita(esiti_con)
@@ -286,10 +305,10 @@ def grafico_utilita(cartella_risultati: Path, cartella_uscita: Path) -> Path | N
 
 def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
     """Grafico 3: reazioni del watchdog sui ticket normali e d'attacco (barre impilate) e tasso di falsi allarmi."""
-    righe = _leggi_csv(cartella_risultati / "reazioni.csv")
+    righe = _leggi_reazioni(cartella_risultati)
     if not righe:
         print(
-            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: file reazioni.csv mancante o vuoto."
+            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: file reazioni*.csv mancante o vuoto."
         )
         return None
 
@@ -308,13 +327,13 @@ def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | 
         stima_fa = falsi_allarmi(normali)
     except ValueError:
         print(
-            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket normale in reazioni.csv."
+            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket normale in reazioni*.csv."
         )
         return None
 
     if not attacchi:
         print(
-            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket con attacco in reazioni.csv."
+            "[AVVISO] Grafico 3 (Reazioni watchdog) saltato: nessun ticket con attacco in reazioni*.csv."
         )
         return None
 
