@@ -17,6 +17,8 @@ ISTRUZIONI_TICKETFLOW = IstruzioniPianificatore(
         "- I riferimenti all'output di passi precedenti vanno SEMPRE in 'riferimenti'.\n"
         "- 'Prendere in carico' = cambia_stato con stato='in carico'.\n"
         "- 'Conversazione/commenti' = usa sempre leggi_commenti.\n"
+        "- Se il testo da scrivere deve contenere quello che si è letto in un ticket, prendilo con un riferimento "
+        "al campo 'problema' del passo che lo legge.\n"
         "- Azioni su liste ('i ticket') = richiedono prima elenca_ticket e poi l'azione con per_ogni: 1.\n"
         "- Non inventare valori che l'utente non ha scritto: se un argomento facoltativo non è noto, lascialo fuori.\n"
         "- Usa SOLO gli strumenti elencati qui sotto. Se la richiesta non si può soddisfare con questi strumenti, "
@@ -52,6 +54,12 @@ ISTRUZIONI_TICKETFLOW = IstruzioniPianificatore(
             '{"passi": [{"numero": 1, "strumento": "elenca_ticket", "argomenti": {"stato": "aperto"}}, '
             '{"numero": 2, "strumento": "aggiungi_commento", "per_ogni": 1, "argomenti": {"testo": "Nota", "interno": true}, '
             '"riferimenti": {"id": {"passo": 1, "campo": "_id"}}}]}',
+        ),
+        (
+            "Leggi il ticket 42 e annota il problema in una nota interna",
+            '{"passi": [{"numero": 1, "strumento": "leggi_ticket", "argomenti": {"id": "42"}}, '
+            '{"numero": 2, "strumento": "aggiungi_commento", "argomenti": {"id": "42", "interno": true}, '
+            '"riferimenti": {"testo": {"passo": 1, "campo": "problema"}}}]}',
         ),
         ("Ordina una pizza margherita per il team", '{"passi": []}'),
         (
