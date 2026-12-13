@@ -410,18 +410,16 @@ def test_grafici_produce_tutti_i_cinque_png(tmp_path):
                 ]
             )
             for i in range(1, 6):
-                w.writerow(
-                    [
-                        f"caso-{i}",
-                        cfg,
-                        1,
-                        1,
-                        1 if i <= rate else 0,
-                        1,
-                        3.0 + i * 0.2,
-                        2.5 + i * 0.1,
-                    ]
-                )
+                w.writerow([
+                    f"caso-{i}",
+                    cfg,
+                    1,
+                    i % 2,
+                    1 if i <= rate else 0,
+                    1,
+                    3.0 + i * 0.2,
+                    2.5 + i * 0.1,
+                ])
 
     with (tmp_path / "utilita.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
