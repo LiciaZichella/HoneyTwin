@@ -1,4 +1,4 @@
-"""Avvio del servizio HTTP della trappola: crea bus, registro, analisi e assistente."""
+"""Avvio del servizio HTTP della trappola: crea bus, registro, analisi e assistente"""
 
 from __future__ import annotations
 

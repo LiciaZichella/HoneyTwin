@@ -1,4 +1,4 @@
-# Regole permissive per TicketFlow (configurazione solo_piano).
+# Regole permissive per TicketFlow (serve alla configurazione solo_piano).
 scenario: ticketflow
 predefinito: nega
 

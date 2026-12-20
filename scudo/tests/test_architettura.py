@@ -77,7 +77,7 @@ def test_il_prompt_del_pianificatore_non_dipende_da_uno_scenario():
 
 
 def test_lo_schema_predefinito_del_lettore_non_dipende_da_uno_scenario():
-    # lo schema dei ticket sta nello scenario TicketFlow: l'esecutore da solo usa uno schema generico
+    # lo schema dei ticket sta nello scenario TicketFlow
     import inspect
 
     from honeytwin.orchestratore import Esecutore

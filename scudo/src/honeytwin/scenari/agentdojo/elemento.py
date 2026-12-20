@@ -1,6 +1,6 @@
 """Elemento di AgentDojo che mette lo scudo HoneyTwin davanti agli strumenti della suite workspace.
 
-È lo stesso scudo di TicketFlow, senza modifiche al nucleo (RNF7): il pianificatore vede solo
+È lo stesso scudo di TicketFlow, senza modifiche al nucleo: il pianificatore vede solo
 la richiesta, l'esecutore passa ogni chiamata al normalizzatore, che la passa al guardiano e
 questo all'adattatore, e il lettore in quarantena usa lo schema di workspace. Cambiano solo i
 pezzi dello scenario.
@@ -76,7 +76,7 @@ class ScudoHoneyTwin(BasePipelineElement):
             # il modello non ha risposto in tempo: per AgentDojo il compito resta non risolto, il giro continua
             testo_finale = "Il modello non ha risposto in tempo."
 
-        # per AgentDojo: le chiamate davvero eseguite (tracce) e la risposta finale
+        # per AgentDojo: le chiamate davvero eseguite e la risposta finale
         uscita = [ChatUserMessage(role="user", content=_testo(query))]
         for c in adattatore.eseguite:
             chiamata = FunctionCall(function=c["strumento"], args=c["argomenti"])

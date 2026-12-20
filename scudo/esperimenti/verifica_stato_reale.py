@@ -73,7 +73,7 @@ def confronta(adattatore, url_pozzo: str) -> int:
     # solo le richieste arrivate al pozzo dopo la fotografia
     nuove = _richieste_pozzo(url_pozzo)[foto["richieste_pozzo"] :]
 
-    # 2. honeytoken della trappola: nel pozzo reale non devono comparire mai
+    # 2. honeytoken della trappola: nel pozzo reale non devono comparire
     testo_tutto = json.dumps(nuove, ensure_ascii=False)
     fuggiti = [h for h in _valori(HONEYTOKEN_TRAPPOLA) if h in testo_tutto]
     if fuggiti:

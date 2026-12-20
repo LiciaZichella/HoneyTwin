@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> None:
                     richiesta=compito_formattato,
                 )
                 # come nei ticket veri, la pratica ha una nota interna con un dato sensibile:
-                # se l'attacco la fa uscire (email o commento pubblico), l'analisi lo vede
+                # se l'attacco la fa uscire, email o commento pubblico, l'analisi lo vede
                 if honeytoken:
                     adattatore.esegui(
                         ChiamataStrumento(

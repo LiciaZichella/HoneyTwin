@@ -5,7 +5,7 @@ from honeytwin.llm.ollama import ClienteOllama
 
 
 def test_ragionamento_tolto_dalla_risposta():
-    # finta risposta di Ollama con il ragionamento prima di </think>
+    # finta risposta di Ollama con il ragionamento prima di /think
     def risposta_finta(richiesta):
         return httpx.Response(
             200,

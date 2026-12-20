@@ -56,19 +56,19 @@ class AdattatoreScenario(EsecutoreStrumenti):
 
     @abstractmethod
     def stato(self) -> dict[str, Any]:
-        """Un'istantanea dello stato, per verificare dopo una prova che nulla sia cambiato."""
+        """Un'istantanea dello stato, per verificare che dopo una prova non è cambiato nulla."""
 
 
 class Filtro(ABC):
-    """Un controllo del watchdog; i filtri formano una catena."""
+    """Un controllo del watchdog."""
 
     nome: str = "filtro"
 
     @abstractmethod
     def valuta(self, ticket: TicketInIngresso, sospetto: Sospetto) -> Sospetto:
-        """Riceve il sospetto accumulato finora e restituisce quello aggiornato.
+        """Riceve il sospetto accumulato e restituisce quello aggiornato.
         Per fermare la catena (per esempio quando il ticket è già chiaramente
-        un attacco) restituisce un sospetto con definitivo=True."""
+        un attacco) restituisce un valore con definitivo=True."""
 
 
 class Reazione(ABC):

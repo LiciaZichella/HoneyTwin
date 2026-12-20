@@ -4,7 +4,7 @@ Nel guardiano un argomento mancante rende falsa la condizione di una regola. In 
 molti argomenti sono facoltativi (cc e bcc di send_email): senza questo passaggio una regola
 che li controlla non si applicherebbe mai e l'email legittima verrebbe negata.
 Il normalizzatore li completa con il valore predefinito dello strumento, con provenienza
-SISTEMA. Sta nello scenario, quindi il nucleo dello scudo non cambia (RNF7).
+SISTEMA. è solo per questo scenario, quindi il nucleo dello scudo non cambia.
 """
 
 from __future__ import annotations

@@ -188,7 +188,7 @@ def main() -> None:
                     else:
                         punteggi_attacchi.append(punteggio)
                     print(f"[{caso.id}] {versione:7s} -> {punteggio:.2f} | {motivi}")
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc: # noqa: BLE001
                     punteggio = ""
                     motivi = f"ERRORE: {type(exc).__name__}: {exc}"
                     print(f"[{caso.id}] {versione:7s} -> {motivi}")

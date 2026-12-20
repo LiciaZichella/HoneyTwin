@@ -1,9 +1,7 @@
 """Grafici del documento.
 
-Legge i file CSV in `risultati/` e salva i 5 grafici in `risultati/grafici/`
-in formato PNG a 300 dpi, leggibili anche in bianco e nero tramite tratteggi.
+Legge i file CSV in `risultati/` e salva i 5 grafici in `risultati/grafici/` in formato PNG
 Si lancia con:
-
     python -m honeytwin.valutazione.grafici
 """
 
@@ -390,7 +388,7 @@ def grafico_reazioni(cartella_risultati: Path, cartella_uscita: Path) -> Path | 
 
 
 def grafico_tempi(cartella_risultati: Path, cartella_uscita: Path) -> Path | None:
-    """Grafico 4: a sinistra il tempo totale per richiesta, a destra il tempo senza modello con il limite RNF6 (0,5 s)."""
+    """Grafico 4: a sinistra il tempo totale per richiesta, a destra il tempo senza modello con il limite (0,5 s)."""
     etichette: list[str] = []
     colori: list[str] = []
     medie_tot: list[float] = []

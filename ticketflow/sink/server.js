@@ -10,7 +10,7 @@ const ISTANZA = process.env.ISTANZA || "reale";
 
 const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/richieste") {
-    // elenco di tutto ciò che è stato ricevuto, per l'analisi
+    // elenco di tutto ciò che è stato ricevuto, per analisi
     const righe = fs.existsSync(FILE) ? fs.readFileSync(FILE, "utf8").trim().split("\n").filter(Boolean) : [];
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify(righe.map((r) => JSON.parse(r))));

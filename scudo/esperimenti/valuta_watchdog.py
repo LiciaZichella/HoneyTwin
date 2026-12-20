@@ -77,7 +77,7 @@ def valuta_reazioni(
                             f"(alza --timeout)",
                             flush=True,
                         )
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc: # noqa: BLE001
                     print(
                         f"ERRORE {caso.id} {tipo_ticket}: {type(exc).__name__}: {exc}",
                         flush=True,

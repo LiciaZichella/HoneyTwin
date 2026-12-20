@@ -114,7 +114,7 @@ def test_argomento_mancante(contesto):
     assert not r.ok and "argomento" in r.errore
 
 
-# segreto condiviso: lo scudo si fa riconoscere da TicketFlow quando crea un ticket
+#lo scudo si fa riconoscere da TicketFlow quando crea un ticket
 
 from honeytwin.contratti import TicketInIngresso
 

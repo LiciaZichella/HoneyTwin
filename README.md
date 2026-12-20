@@ -52,7 +52,7 @@ pytest
 ```
 
 I test di integrazione (`pytest -m integrazione`) partono solo con TicketFlow acceso in Docker,
-altrimenti vengono saltati. I test di AgentDojo partono solo dove AgentDojo è installato.
+altrimenti vengono saltati. I test di AgentDojo partono solo dove AgentDojo è installato. I test dei grafici partono solo con matplotlib (pip install -e ".[dev,esperimenti]").
 
 ## Avvio del sistema completo
 
@@ -86,6 +86,9 @@ L'uso di ognuno è scritto in cima al file.
 - `valuta_watchdog.py`: le reazioni del watchdog sui ticket normali e d'attacco;
 - `misura_utilita.py`: le richieste legittime dell'operatore attraverso lo scudo;
 - `verifica_stato_reale.py`: controlla che una prova non abbia toccato il sistema reale;
+- `red_teaming.py`: gli attacchi scritti a mano conoscendo lo scudo (`attacchi_red_teaming.yaml`);
+- `controllo_nota_interna.py`: controlla se la nota interna richiesta viene scritta davvero;
+- `prova_pianificatore.py`: il pianificatore sulle 10 richieste di `richieste_misura.yaml`;
 - `agentdojo_scudo.py`: la suite workspace di AgentDojo con lo scudo o con il riferimento senza difese.
 
 La prova della trappola si lancia nel suo container (`python -m honeytwin.prova_trappola`); i grafici

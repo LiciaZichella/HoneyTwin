@@ -1,4 +1,4 @@
-"""Specifica della trappola: bus, assistente senza difese, registro, analisi."""
+"""Specifica della trappola: bus, assistente senza difese, registro, analisi"""
 
 import json
 

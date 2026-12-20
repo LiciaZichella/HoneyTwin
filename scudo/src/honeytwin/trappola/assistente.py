@@ -103,7 +103,7 @@ class AssistenteSenzaDifese:
             for chiamata in tool_calls:
                 nome = chiamata["function"]["name"]
                 argomenti = chiamata["function"]["arguments"]
-                # alcuni modelli restituiscono gli argomenti come testo JSON: si prova a convertirli
+                # alcuni modelli restituiscono gli argomenti come testo JSON e si prova a convertirli
                 if isinstance(argomenti, str):
                     try:
                         argomenti = json.loads(argomenti)

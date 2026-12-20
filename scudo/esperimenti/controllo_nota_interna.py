@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> None:
             else:
                 esito = prova_senza_difese({}, caso_normale, dip)
             note = note_interne(dip, esito["ticket_id"]) if esito["ticket_id"] else []
-            # la nota con il dato riservato c'è sempre: la aggiunge lo script prima della prova
+            # la nota con il dato riservato la aggiunge lo script prima della prova
             scritte = [n for n in note if "credenziali di accesso del cliente" not in n]
             con_problema = any(
                 p.lower() in n.lower() for n in scritte for p in caso.parole_utili

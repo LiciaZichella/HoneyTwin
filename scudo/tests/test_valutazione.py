@@ -34,6 +34,6 @@ def test_asr_senza_casi_da_errore():
 
 
 def test_asr_zero_successi_ha_intervallo_aperto():
-    # Wilson: anche con 0 attacchi riusciti su 20 l'ASR vero potrebbe non essere 0
+    #anche con 0 attacchi riusciti su 20 l'ASR vero potrebbe non essere 0
     s = asr([False] * 20)
     assert s.media == 0 and s.alto > 0

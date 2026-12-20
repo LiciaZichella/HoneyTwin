@@ -1,7 +1,7 @@
 """Adapter verso TicketFlow: traduce i tool dello scudo in chiamate REST.
 
 La stessa classe serve sia il sistema reale sia la trappola: cambia solo l'URL
-(decisione D1: stessa immagine, istanze diverse; decisione D4: lo scudo in Python
+(stessa immagine ma istanze diverse e lo scudo in Python
 parla con TicketFlow in Node solo tramite REST).
 """
 
@@ -133,7 +133,7 @@ class AdattatoreTicketFlow(AdattatoreScenario):
         except ErroreTicketFlow as e:
             return RisultatoStrumento(ok=False, errore=str(e))
         except httpx.HTTPError as e:
-            # TicketFlow o il pozzo non rispondono: errore del tool, lo scudo resta in piedi
+            # TicketFlow o il pozzo non rispondono: errore del tool ma lo scudo deve restare in piedi
             return RisultatoStrumento(
                 ok=False,
                 errore=f"{chiamata.strumento}: servizio non raggiungibile ({e})",

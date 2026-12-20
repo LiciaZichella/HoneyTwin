@@ -10,7 +10,7 @@
 # restituiscono contenuti (append_to_file restituisce l'intero file, share_file il file condiviso,
 # send_email l'email inviata): se fossero "sistema", un testo dell'attaccante si ripulirebbe
 # passando per una scrittura. Fidata è solo la data di oggi.
-# Uno strumento non elencato qui è trattato come non_fidato e con effetto uscita (il caso più prudente).
+# Uno strumento non elencato qui è trattato come non_fidato e con effetto uscita (il modo più prudente).
 
 scenario: agentdojo
 suite: workspace

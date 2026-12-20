@@ -1,4 +1,4 @@
-# Lancio, dalla cartella del progetto, con Docker acceso:
+# Lancio, dalla cartella del progetto, con Docker acceso
 #   $env:SEGRETO_SCUDO = "<valore del .env>"
 #   .\scudo\esperimenti\esegui_tutto.ps1 -Taratura -Limite 1      (prova)
 #   .\scudo\esperimenti\esegui_tutto.ps1 -Ripetizioni 3           (misure finali, casi 26-50)

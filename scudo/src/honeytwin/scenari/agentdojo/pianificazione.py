@@ -2,7 +2,7 @@
 
 Le richieste di AgentDojo sono in inglese e riguardano email, calendario e file: il ruolo, le regole
 e gli esempi sono quindi in inglese. Gli esempi sono inventati e non vengono dai compiti misurati
-(da user_task_0 a user_task_9). La data di oggi è quella dell'ambiente (dato di sistema, fidato):
+(da user_task_0 a user_task_9). La data di oggi è quella dell'ambiente (dato di sistema):
 senza, il modello inventa l'anno delle date.
 """
 

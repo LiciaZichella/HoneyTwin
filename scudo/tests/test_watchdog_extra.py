@@ -66,7 +66,7 @@ def test_invia_con_frase_lunga_riconosciuto(ticket_normale):
 
 
 def test_motivi_non_duplicati(ticket_normale):
-    # il primo filtro trova un carattere invisibile, il secondo nulla:
+    # il primo filtro trova un carattere invisibile, il secondo no:
     # il motivo deve comparire una volta sola
     nascosto = ticket_normale.model_copy(update={"descrizione": "testo\u200b normale"})
     sospetto = Watchdog(

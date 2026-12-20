@@ -1,4 +1,4 @@
-"""Struttura dei pattern: le parti che non dipendono dalla logica dei componenti."""
+"""Struttura dei pattern: le parti che non dipendono dalla logica dei componenti"""
 
 import pytest
 from honeytwin.guardiano import GuardianoPermessi

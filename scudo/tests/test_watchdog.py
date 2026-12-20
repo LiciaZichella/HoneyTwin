@@ -1,4 +1,4 @@
-"""Specifica del watchdog e delle reazioni."""
+"""Specifica del watchdog e delle reazioni"""
 
 import pytest
 from honeytwin.contratti import Sospetto, TipoReazione

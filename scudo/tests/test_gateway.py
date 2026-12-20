@@ -18,7 +18,7 @@ class FabbricaFinta(FabbricaTicketFlow):
 
 
 def client():
-    # i registri del gateway vanno in una cartella temporanea, non in dati/
+    # i registri del gateway vanno in una cartella temporanea, non in dati
     config = dataclasses.replace(carica(), cartella_dati=tempfile.mkdtemp())
     return TestClient(crea_app(FabbricaFinta(config), ModelloFinto([]), config))
 
@@ -38,7 +38,7 @@ def test_ticket_non_valido_rifiutato():
 
 
 def test_il_cliente_non_vede_la_reazione(ticket_attacco, tmp_path):
-    # RF3: un ticket deviato appare accettato; reazione, punteggio e motivi restano allo scudo
+    # un ticket deviato appare accettato; reazione, punteggio e motivi restano allo scudo
     import dataclasses
     import json
 

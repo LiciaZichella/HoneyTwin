@@ -1,4 +1,4 @@
-"""Schema predefinito del lettore, valido per qualsiasi scenario.
+"""Schema predefinito del lettore, valido per ogni scenario.
 
 Ogni scenario passa all'esecutore uno schema più preciso per i suoi dati
 (TicketFlow usa SintesiTicket, AgentDojo SintesiWorkspace).

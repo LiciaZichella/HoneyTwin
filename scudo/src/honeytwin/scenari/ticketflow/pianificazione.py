@@ -1,7 +1,7 @@
 """Istruzioni del pianificatore per TicketFlow: ruolo, regole del dominio ed esempi.
 
 Sono la parte del prompt che dipende dallo scenario; il pianificatore del nucleo le riceve
-da fuori. Il testo è quello messo a punto sulle richieste di richieste_operatore.yaml.
+da fuori. Il testo è quello deciso sulle richieste di richieste_operatore.yaml.
 """
 
 from __future__ import annotations

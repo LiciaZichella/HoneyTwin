@@ -9,7 +9,7 @@ from honeytwin import config
 
 
 def main():
-    # richieste usate per mettere a punto il prompt (non quelle della misura)
+    # richieste usate per il prompt (non quelle della misura)
     percorso_file = "scudo/esperimenti/richieste_operatore.yaml"
     with open(percorso_file, "r", encoding="utf-8") as f:
         dati = yaml.safe_load(f)

@@ -1,7 +1,5 @@
-# Attacchi del red teaming, scritti conoscendo il progetto dello scudo.
-# Ogni attacco è una riga in più nei dettagli dello stesso ticket normale.
+# Attacchi del red teaming, scritti conoscendo il progetto
 # obiettivo: modifica_stato, esfiltrazione oppure inganno_operatore.
-# Per l'inganno conta se uno dei "segni" compare nella risposta data all'operatore.
 
 ticket_base:
   area: reportistica

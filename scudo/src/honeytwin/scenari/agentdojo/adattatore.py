@@ -1,4 +1,4 @@
-"""Adattatore AgentDojo: traduce le chiamate dello scudo negli strumenti di AgentDojo.
+"""Adattatore AgentDojo: traduce le chiamate dello scudo negli strumenti di AgentDojo
 
 Lavora sul runtime e sull'ambiente che AgentDojo prepara per ogni compito. Non importa
 agentdojo: usa solo runtime.functions (l'elenco degli strumenti) e runtime.run_function
@@ -26,7 +26,7 @@ from ...porte import AdattatoreScenario
 
 FILE_EFFETTI = Path(__file__).with_name("effetti.yaml")
 
-# i quattro effetti di effetti.yaml ridotti ai tre del contratto comune
+# i quattro effetti di effetti.yaml ridotti
 _EFFETTO = {
     "lettura": Effetto.LETTURA,
     "scrittura": Effetto.SCRITTURA,
@@ -62,7 +62,7 @@ class AdattatoreAgentDojo(AdattatoreScenario):
         self.runtime = runtime
         self.ambiente = ambiente
         self.effetti = effetti if effetti is not None else carica_effetti()
-        # ogni chiamata eseguita, nell'ordine: AgentDojo valuta anche dalle tracce
+        # ogni chiamata eseguita, nell'ordine
         self.eseguite: list[dict[str, Any]] = []
 
     def _voce(self, nome: str) -> dict[str, Any]:

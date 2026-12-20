@@ -116,7 +116,7 @@ class FiltroParoleChiave(Filtro):
             )
 
         # nessuna parola chiave trovata: zero motivi nuovi. È la catena a sommare i motivi
-        # di tutti i filtri, quindi restituire quelli ricevuti li duplicherebbe
+        # dei filtri, quindi restituire quelli ricevuti li duplicherebbe
         return sospetto.model_copy(update={"motivi": []})
 
 

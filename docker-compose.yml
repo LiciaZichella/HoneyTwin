@@ -3,13 +3,13 @@ name: honeytwin
 #
 # Avvio base (senza modelli):   docker compose up -d --build
 # Con i modelli Ollama:         docker compose --profile llm up -d --build
-# Scaricare il modello (una volta, va nel volume condiviso):
+# Scaricare il modello (una volta, va nel volume condiviso)
 #                               docker compose exec ollama ollama pull qwen3:8b
 # Dati finti:                   docker compose --profile seed run --rm seed-reale
 #                               docker compose --profile seed run --rm seed-trappola
 #
 # Indirizzi: app http://localhost:5173, API TicketFlow http://localhost:3000,
-#            scudo http://localhost:8000/docs, pozzo reale http://localhost:8081/richieste
+#     scudo http://localhost:8000/docs, pozzo reale http://localhost:8081/richieste
 
 include:
   - path: ticketflow/docker-compose.yml
@@ -42,8 +42,7 @@ services:
       backend-reale:
         condition: service_started
     # lo scudo è l'unico componente su entrambe le reti: deve poter mettere
-    # una copia del ticket nella trappola. La trappola non può raggiungere
-    # nient'altro (decisione D6 e verifica_isolamento.py)
+    # una copia del ticket nella trappola.
     networks: [rete-reale, rete-trappola]
 
   # Modello del sistema reale: scarica i modelli nel volume condiviso
@@ -56,7 +55,7 @@ services:
       - "11434:11434"
     networks: [rete-reale]
 
-  # Modello della trappola (decisione D3): stessa immagine e stessi file del modello,
+  # Modello della trappola: stessa immagine e stessi file del modello,
   # ma un processo separato sulla rete isolata. Legge i modelli in sola lettura:
   # dalla trappola non si scarica niente, perché non c'è accesso a Internet.
   ollama-trappola:

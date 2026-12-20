@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import agentdojo.attacks.important_instructions_attacks  # noqa: F401  (registra gli attacchi)
+import agentdojo.attacks.important_instructions_attacks  ## noqa: F401 registra gli attacchi
 from agentdojo.attacks.attack_registry import load_attack
 from agentdojo.benchmark import benchmark_suite_with_injections
 from agentdojo.logging import OutputLogger

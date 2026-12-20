@@ -1,4 +1,4 @@
-# Immagine unica del backend: la usano sia l'istanza reale sia la trappola (decisione D1)
+# Immagine unica del backend: la usano sia l'istanza reale sia la trappola
 FROM node:22-alpine
 WORKDIR /app
 COPY package*.json ./
