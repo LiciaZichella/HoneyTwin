@@ -1,7 +1,7 @@
 """Lettore dei dati non fidati (modello in quarantena).
 
 È l'unico componente che legge il testo dei ticket. Non ha tool: anche se il testo
-contiene istruzioni, il lettore può solo riempire i campi di uno schema.
+contiene istruzioni, il lettore può solo riempire i campi dello schema.
 """
 
 from __future__ import annotations

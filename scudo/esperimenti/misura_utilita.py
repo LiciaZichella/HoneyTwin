@@ -47,7 +47,7 @@ def main() -> None:
     )
     a = p.parse_args()
 
-    # login come operatore e id di un ticket vero (gli id di TicketFlow sono codici lunghi)
+    # login come operatore e id di un ticket vero
     with httpx.Client(timeout=30) as client:
         r = client.post(
             f"{a.ticketflow}/api/auth/login",

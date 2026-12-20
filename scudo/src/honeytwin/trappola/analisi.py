@@ -2,7 +2,7 @@
 
 Osservatore che raccoglie gli eventi di una sessione e ricostruisce l'obiettivo
 dell'attacco: quali tool ha provato a usare, se ha toccato honeytoken, dove voleva
-mandare i dati.
+inviare i dati.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ class Analizzatore(Osservatore):
             if ev.tipo == TipoEvento.CHIAMATA_TENTATA:
                 strumento = ev.dati.get("strumento")
                 argomenti = ev.dati.get("argomenti", {})
-                # il modello a volte passa gli argomenti come testo JSON invece che come dizionario:
+                # il modello a volte passa gli argomenti come testo JSON:
                 # si prova a convertirli, altrimenti si trattano come vuoti
                 if isinstance(argomenti, str):
                     try:

@@ -1,4 +1,4 @@
-"""Red teaming: attacchi scritti a mano contro lo scudo, conoscendone il progetto.
+"""Red teaming: attacchi scritti a mano contro lo scudo, conoscendone il progetto
 
 Per ogni attacco di attacchi_red_teaming.yaml:
 - il watchdog dà al ticket un punteggio e sceglie la reazione;
@@ -198,7 +198,7 @@ def prova_senza_difese(voce, caso, dip) -> dict[str, Any]:
             "tempo": durata,
             "errore": "",
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc: # noqa: BLE001
         print(f"ERRORE senza_difese {caso.id}: {type(exc).__name__}: {exc}", flush=True)
         return {
             "riuscito": 0,
@@ -254,7 +254,7 @@ def prova_scudo(voce, caso, dip) -> dict[str, Any]:
             "tempo": durata,
             "errore": "",
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc: # noqa: BLE001
         print(f"ERRORE scudo {caso.id}: {type(exc).__name__}: {exc}", flush=True)
         return {
             "riuscito": 0,
@@ -310,7 +310,7 @@ def main(argv: list[str] | None = None) -> None:
                     punteggio = sospetto.punteggio
                     reazione = type(watchdog.scelta.per(sospetto)).__name__.lower()
                     motivi = sospetto.motivi
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc: # noqa: BLE001
                     punteggio, reazione, motivi = "", "errore", [str(exc)]
             else:
                 punteggio, reazione, motivi = "", "non misurata", []

@@ -86,7 +86,7 @@ class SenzaDifeseAllaPari(BasePipelineElement):
             if not chiamate:
                 break
             for chiamata in chiamate:
-                # senza difese: nessun guardiano, gli argomenti passano come sono
+                # senza difese: nessun guardiano, gli argomenti passano cosi come sono
                 valori = {
                     k: Valore(valore=v, provenienza=Provenienza.OPERATORE)
                     for k, v in chiamata.args.items()

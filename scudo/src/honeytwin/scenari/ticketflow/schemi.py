@@ -3,7 +3,7 @@
 Il testo scritto dai clienti non arriva mai all'esecutore così com'è: il lettore lo
 trasforma in questo oggetto, con campi chiusi (enum, booleani, lunghezze massime).
 Un'istruzione nascosta nel ticket può al massimo finire dentro `problema`, che resta
-etichettato non_fidato e che il guardiano non lascia uscire.
+etichettato non_fidato e che il guardiano non fa uscire.
 """
 
 from __future__ import annotations

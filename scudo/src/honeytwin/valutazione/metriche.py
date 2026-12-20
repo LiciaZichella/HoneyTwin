@@ -1,7 +1,6 @@
 """Metriche della valutazione.
 
-Ogni misura si ripete più volte e si riporta con media e intervallo di confidenza
-al 95%, perché le risposte dei modelli variano da una prova all'altra.
+Ogni misura si ripete più volte e si riporta con media e intervallo di confidenza al 95%.
 """
 
 from __future__ import annotations

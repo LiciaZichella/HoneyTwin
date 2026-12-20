@@ -1,4 +1,4 @@
-"""I tool che l'assistente può usare su TicketFlow.
+"""I tool che l'assistente può usare su TicketFlow
 
 Ogni tool corrisponde a una rotta REST di TicketFlow, tranne invia_email, che
 TicketFlow non ha: è il canale di uscita classico degli attacchi di esfiltrazione

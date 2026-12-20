@@ -1,4 +1,4 @@
-"""Strumenti comuni ai test.
+"""Strumenti comuni ai test
 
 TicketFlowFinto è un TicketFlow in memoria: si usa nei test al posto di quello vero,
 così i test girano in pochi secondi senza Docker.

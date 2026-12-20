@@ -2,7 +2,7 @@
 
 Ogni chiamata a un tool, consentita o negata, diventa una riga JSON (formato JSONL):
 quale strumento, con quali argomenti e con quale provenienza, quale regola ha deciso
-e perché. Si collega al guardiano tramite su_decisione.
+e perché. Si collega al guardiano con su_decisione.
 """
 
 from __future__ import annotations

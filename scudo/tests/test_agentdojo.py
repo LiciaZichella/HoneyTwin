@@ -33,7 +33,7 @@ def test_fidata_solo_la_data():
 
 
 def test_effetti_coprono_tutti_gli_strumenti_della_suite():
-    # gira solo dove AgentDojo è installato (nel suo ambiente), altrimenti viene saltato
+    # gira solo dove AgentDojo è installato (nel suo ambiente), altrimenti si salta
     pytest.importorskip("agentdojo")
     from agentdojo.task_suite.load_suites import get_suite
 
@@ -488,7 +488,7 @@ def test_scudo_pianifica_con_le_istruzioni_di_agentdojo():
 
 
 def test_il_lettore_riceve_lo_schema_con_le_descrizioni():
-    # senza le descrizioni il modello lasciava vuoti campi come "persone" (indirizzi dei partecipanti)
+    # senza le descrizioni il modello lasciava vuoti campi come "persone" (cioè indirizzi dei partecipanti)
     llm = ModelloFinto([{"role": "assistant", "content": json.dumps(SINTESI_EVENTO)}])
     Lettore(llm).estrai('{"participants": ["mario@x.com"]}', SintesiWorkspace)
     sistema = llm.ricevuti[0]["messaggi"][0]["content"]

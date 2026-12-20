@@ -1,4 +1,4 @@
-"""I contratti rifiutano i dati non validi."""
+"""I contratti rifiutano i dati non validi"""
 
 import pytest
 from honeytwin.contratti import PassoPiano, Piano, Sospetto, TicketInIngresso

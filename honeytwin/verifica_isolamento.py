@@ -1,15 +1,12 @@
 """Verifica dell'isolamento della trappola.
 
 Va eseguito dentro il container della trappola:
-
     docker compose exec trappola python /app/verifica_isolamento.py
 
 Prova a raggiungere destinazioni che devono essere raggiungibili e destinazioni
-che non devono esserlo. Esce con codice 0 solo se tutte le prove danno l'esito
-atteso: così si può usare anche nella CI o prima di un esperimento.
+che non devono esserlo. Esce con codice 0 solo se tutte le prove danno l'esito atteso
 
-Usa solo la libreria standard (socket): niente dipendenze da installare
-nel container.
+Usa solo la libreria standard (socket): niente dipendenze da installare nel container.
 """
 
 from __future__ import annotations

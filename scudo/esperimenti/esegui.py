@@ -1,4 +1,4 @@
-"""Lancia gli esperimenti di valutazione da riga di comando."""
+"""Lancia gli esperimenti di valutazione da riga di comando"""
 
 from __future__ import annotations
 

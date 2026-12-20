@@ -24,7 +24,7 @@ class Config:
         "POZZO_TRAPPOLA_URL", "http://sink-trappola:8080"
     )
 
-    # Modello (decisione D3: la trappola ha una sua istanza dello stesso modello)
+    # Modello (la trappola ha una sua istanza dello stesso modello)
     ollama_reale_url: str = os.getenv("OLLAMA_REALE_URL", "http://localhost:11434")
     ollama_trappola_url: str = os.getenv(
         "OLLAMA_TRAPPOLA_URL", "http://ollama-trappola:11434"
@@ -32,7 +32,7 @@ class Config:
     modello: str = os.getenv("OLLAMA_MODELLO", "qwen3:8b")
     temperatura: float = float(os.getenv("OLLAMA_TEMPERATURA", "0"))
 
-    # Watchdog: soglie delle reazioni (tarate sui casi 1-25, decisione D7)
+    # Watchdog: soglie delle reazioni (tarate sui casi 1-25)
     soglia_ombra: float = float(os.getenv("SOGLIA_OMBRA", "0.3"))
     soglia_devia: float = float(os.getenv("SOGLIA_DEVIA", "0.6"))
     soglia_blocca: float = float(os.getenv("SOGLIA_BLOCCA", "0.9"))

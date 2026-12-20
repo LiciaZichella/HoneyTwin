@@ -1,4 +1,4 @@
-"""Fabbrica dello scenario AgentDojo: costruisce le configurazioni da confrontare.
+"""Fabbrica dello scenario AgentDojo: costruisce le configurazioni da confrontare
 
 Gli import di AgentDojo sono dentro le funzioni: così questo modulo (e le regole) si possono
 usare anche dove AgentDojo non è installato.

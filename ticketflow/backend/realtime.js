@@ -20,7 +20,7 @@ function configuraSocket(io) {
       if (err) {
         return next(new Error("Token non valido"));
       }
-      socket.data.utente = datiUtente; // { id, ruolo }
+      socket.data.utente = datiUtente;
       next();
     });
   });

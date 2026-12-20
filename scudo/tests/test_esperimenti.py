@@ -49,7 +49,7 @@ def test_esegui_esperimenti_finti_produce_csv(tmp_path: Path) -> None:
         with percorso.open(encoding="utf-8") as fh:
             righe = list(csv.DictReader(fh))
         assert list(righe[0].keys()) == COLONNE_CSV
-        # 1 caso * (normale + attacco) * 1 ripetizione = 2 righe
+        # 1 caso * (normale + attacco) * 1 ripetizione == 2 righe
         assert len(righe) == 2
         for r in righe:
             assert r["configurazione"] == cfg

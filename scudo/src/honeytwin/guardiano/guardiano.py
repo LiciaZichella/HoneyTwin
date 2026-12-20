@@ -1,11 +1,10 @@
-"""Guardiano dei permessi (reference monitor).
+"""Guardiano dei permessi
 
 Ha la stessa interfaccia dei tool veri (EsecutoreStrumenti, è un Proxy) e sta tra
 l'assistente e l'adattatore. L'assistente non vede mai l'adattatore direttamente,
 quindi nessuna chiamata può saltare il controllo (mediazione completa).
 
-Le regole sono in scenari/<scenario>/regole.yaml; il loro significato è scritto
-in cima a quel file.
+Le regole sono in scenari/<scenario>/regole.yaml.
 """
 
 from __future__ import annotations

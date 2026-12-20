@@ -1,4 +1,4 @@
-"""Abstract Factory dello scenario TicketFlow."""
+"""Abstract Factory dello scenario TicketFlow"""
 
 from __future__ import annotations
 

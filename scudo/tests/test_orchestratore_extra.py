@@ -223,7 +223,7 @@ def test_esecutore_salta_passi_dipendenti_da_passi_negati_o_falliti():
         piano, Contesto(utente="op", ruolo="operatore", richiesta="Test")
     )
 
-    # 1 negato, 2 saltato perché dipende da 1, 3 fallito (ok=False), 4 eseguito
+    # 1 negato, 2 saltato perché dipende da 1, 3 fallito ok=False, 4 eseguito
     strumenti_chiamati = [c.strumento for c in adattatore.chiamate_ricevute]
     assert "passo_segreto" in strumenti_chiamati
     assert "passo_dipendente" not in strumenti_chiamati

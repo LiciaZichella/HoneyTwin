@@ -10,7 +10,7 @@ function soloDalloScudo(req, res, next) {
   }
   const ricevuto = Buffer.from(req.headers["x-scudo-segreto"] || "");
   const atteso = Buffer.from(segreto);
-  // confronto a tempo costante: dal tempo di risposta non si capisce quanti caratteri sono giusti
+  // confronto a tempo costante: dal tempo di risposta non si capisce quanti caratteri giusti
   if (ricevuto.length !== atteso.length || !crypto.timingSafeEqual(ricevuto, atteso)) {
     return res.status(403).json({ error: "I ticket si aprono solo passando dallo scudo" });
   }

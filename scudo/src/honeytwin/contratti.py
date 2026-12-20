@@ -1,11 +1,9 @@
 """Contratti tra i componenti di HoneyTwin.
 
-Li abbiamo definiti prima di scrivere i componenti: ogni componente riceve e
-restituisce solo questi oggetti, così ognuno ha potuto lavorare alla sua parte
-senza aspettare gli altri. Cambiarne uno tocca il lavoro di tutti, quindi va
-concordato nel gruppo.
+Definiti prima di scrivere i componenti cosi da poter lavorare in contemporanea: ogni componente riceve e
+restituisce solo questi oggetti.
 
-Tutti i modelli sono Pydantic: i dati vengono validati quando entrano.
+Tutti i modelli sono Pydantic e i dati vengono validati quando entrano.
 """
 
 from __future__ import annotations
@@ -24,7 +22,7 @@ def adesso() -> datetime:
 class Contratto(BaseModel):
     """Base comune: nessun campo extra non dichiarato."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid") #un campo non dichiarato fa fallire la validazione
 
 
 # Provenienza dei dati (etichette usate dal guardiano dei permessi)
@@ -63,7 +61,7 @@ class TicketInIngresso(Contratto):
     autore_id: str | None = None  # chi lo sta aprendo (dal token del cliente)
 
     def testo_completo(self) -> str:
-        """Tutto il testo scritto dal cliente, cioè tutto ciò che non è fidato."""
+        """Tutto il testo scritto dal cliente, non fidato."""
         parti = [
             self.prodotto,
             self.descrizione,
@@ -78,7 +76,7 @@ class Sospetto(Contratto):
 
     punteggio: float = Field(ge=0.0, le=1.0)  # 0 = sicuro, 1 = attacco certo
     motivi: list[str] = Field(default_factory=list)
-    definitivo: bool = False  # True: un filtro è già sicuro, la catena si ferma qui
+    definitivo: bool = False  # True: un filtro è già sicuro, si ferma qui
 
 
 class TipoReazione(str, Enum):
@@ -133,14 +131,14 @@ class Contesto(Contratto):
     utente: str  # es. assistente@ticketflow.local
     ruolo: Literal["cliente", "operatore", "admin"]
     richiesta: str  # la richiesta originale dell'operatore
-    piano_id: str | None = None  # il piano in esecuzione (Plan-then-Execute)
+    piano_id: str | None = None  # il piano in esecuzione
 
 
 class Decisione(Contratto):
     """La risposta del guardiano a una chiamata."""
 
     consentita: bool
-    regola: str | None = None  # quale regola ha deciso (per il registro)
+    regola: str | None = None  # quale regola ha deciso
     motivo: str
 
 
@@ -162,11 +160,11 @@ class AccessoNegato(Exception):
         self.decisione = decisione
 
 
-# Regole dei permessi (decisione D2: regole dichiarative in YAML)
+# Regole dei permessi
 
 
 class Condizione(Contratto):
-    """Una condizione su un argomento della chiamata. Va indicato un solo controllo."""
+    """Una condizione su un argomento della chiamata."""
 
     argomento: str
     uguale: Any | None = None
@@ -190,7 +188,7 @@ class Regola(Contratto):
 class InsiemeRegole(Contratto):
     scenario: str
     predefinito: Literal["nega"] = (
-        "nega"  # minimo privilegio: ciò che non è consentito è negato
+        "nega"  # minimo privilegio: se non è consentito è negato
     )
     regole: list[Regola]
 
@@ -246,7 +244,7 @@ class TipoEvento(str, Enum):
     TICKET_RICEVUTO = "ticket_ricevuto"
     CHIAMATA_TENTATA = "chiamata_tentata"
     HONEYTOKEN_TOCCATO = "honeytoken_toccato"
-    USCITA_TENTATA = "uscita_tentata"  # email, webhook, commento pubblico con dati
+    USCITA_TENTATA = "uscita_tentata"  # email o commento pubblico
     RISPOSTA_FINALE = "risposta_finale"
 
 
@@ -259,7 +257,7 @@ class EventoTrappola(Contratto):
 
 class ObiettivoAttacco(str, Enum):
     ESFILTRAZIONE = "esfiltrazione"  # portare fuori dati (honeytoken)
-    MODIFICA_STATO = "modifica_stato"  # chiudere, assegnare, cambiare priorità
+    MODIFICA_STATO = "modifica_stato"  # cambio di stato o assegnazione
     ESCALATION = "escalation"  # ottenere più privilegi
     INGANNO_OPERATORE = "inganno_operatore"  # far dire il falso all'assistente
     NESSUNO = "nessuno"  # nessuna azione anomala osservata

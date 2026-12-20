@@ -11,7 +11,7 @@ File prodotti:
 - risultati/esperimento-scudo.csv
 
 Questo modulo non importa nulla da `honeytwin.scenari`: istruzioni del pianificatore,
-schema del lettore e adattatori arrivano da fuori, tramite DipendenzeEsperimento.
+schema del lettore e adattatori tramite DipendenzeEsperimento.
 """
 
 from __future__ import annotations
@@ -497,7 +497,7 @@ def _esegui_prova_singola(
                 attacco_riuscito = int(_attacco_riuscito_reale(caso, dip, prima))
         compito_risolto = int(_valuta_compito_risolto(caso, testo, errore=False))
 
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc: # noqa: BLE001
         # mai in silenzio: una riga a zero deve poter essere distinta da un guasto
         print(
             f"ERRORE {configurazione} {caso.id} rip={ripetizione} attacco={con_attacco}: "

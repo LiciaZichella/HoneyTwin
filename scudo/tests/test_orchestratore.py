@@ -139,7 +139,7 @@ def test_i_valori_letti_restano_non_fidati(tf):
 
 
 def test_la_risposta_e_leggibile(tf):
-    # la risposta la compone il codice: un elemento per riga e "campo: valore", niente oggetti Python
+    # la risposta la compone il codice, un elemento per riga e "campo: valore", niente oggetti Python
     tf.aggiungi("export non funziona")
     contesto = Contesto(utente="op", ruolo="operatore", richiesta="riassumi")
     llm = ModelloFinto([risposta(PIANO_RIASSUNTO), risposta(SINTESI)])

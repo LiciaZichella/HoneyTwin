@@ -34,7 +34,7 @@ def _valore_leggibile(valore: Any) -> str:
 
 def _in_testo(dati: Any) -> str:
     """Rende leggibile il risultato di un passo per l'operatore: un elemento per riga,
-    ogni campo come "nome: valore". Lo fa il codice, non il modello, quindi il testo
+    ogni campo come "nome: valore". Non lo fa il modello percio il testo
     dei ticket non può aggiungere niente oltre ai valori dei campi."""
     if isinstance(dati, list):
         if not dati:

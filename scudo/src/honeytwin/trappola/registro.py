@@ -17,7 +17,7 @@ class RegistroJSONL(Osservatore):
             f.write(evento.model_dump_json() + "\n")
 
     def leggi(self, sessione: str | None = None) -> list[EventoTrappola]:
-        """Rilegge gli eventi, eventualmente solo quelli di una sessione."""
+        """Rilegge gli eventi, solo quelli di una sessione."""
         if not self.percorso.exists():
             return []
 

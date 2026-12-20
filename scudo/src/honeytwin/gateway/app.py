@@ -4,7 +4,7 @@ POST /api/ingresso/ticket: un cliente apre un ticket, il watchdog lo valuta e sc
 POST /api/assistente: un operatore fa una richiesta, che diventa un piano eseguito attraverso il guardiano.
 GET /health: stato dei componenti.
 
-Qui i componenti vengono solo collegati: i controlli di sicurezza stanno nei componenti.
+Qui i componenti vengono solo collegati: i controlli di sicurezza sono dentro i componenti stessi.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from ..watchdog.filtri import FiltroFormato, FiltroModello, FiltroParoleChiave
 
 
 class RispostaIngresso(BaseModel):
-    """Che cosa vede il cliente: mai la reazione, il punteggio o i motivi (RF3)."""
+    """Che cosa vede il cliente: mai la reazione, il punteggio o i motivi."""
 
     stato: Literal["accettato", "rifiutato"]
     messaggio: str
@@ -175,7 +175,7 @@ def crea_app(
     def assistente(
         richiesta: RichiestaOperatore, authorization: str | None = Header(default=None)
     ):
-        # la richiesta dell'operatore è fidata solo se a scriverla è davvero un operatore (sezione 2.2.2)
+        # la richiesta dell'operatore è fidata solo se a scriverla è davvero un operatore 
         token = authorization.removeprefix("Bearer ").strip() if authorization else ""
         utente = verifica_utente(token) if token else None
         if utente is None:

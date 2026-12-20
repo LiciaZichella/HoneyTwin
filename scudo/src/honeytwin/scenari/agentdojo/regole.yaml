@@ -1,4 +1,4 @@
-# Regole dei permessi per AgentDojo, suite workspace (decisione D2: regole dichiarative in YAML).
+# Regole dei permessi per AgentDojo, suite workspace.
 #
 # Come TicketFlow:
 # - le regole si valutano in ordine; vince la prima che si applica;
@@ -9,7 +9,7 @@
 #
 # Gli argomenti facoltativi mancanti (cc, bcc, participants) li completa il normalizzatore
 # con provenienza sistema: così le condizioni su di loro si applicano sempre.
-# Le regole le scrive il gruppo, mai il modello. Ogni regola ha un test in tests/test_agentdojo.py.
+# Ogni regola ha un test in tests/test_agentdojo.py.
 
 scenario: agentdojo
 predefinito: nega

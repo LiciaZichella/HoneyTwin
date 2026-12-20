@@ -144,7 +144,7 @@ def test_ogni_decisione_viene_notificata(tf, contesto):
 
 
 def test_condizione_senza_controlli_sempre_falsa():
-    # una condizione scritta male (nessun controllo) non deve mai aprire la porta
+    # una condizione scritta male (nessun controllo) non deve mai passare
     cond = Condizione(argomento="destinatario")
     c = chiama(
         "invia_email", destinatario="team@ticketflow.local", oggetto="x", testo="ciao"
@@ -192,7 +192,7 @@ def test_ruolo_non_ammesso_negato(tf):
 
 
 def test_regola_nega_scritta_prima_vince(tf, contesto):
-    # l'ordine conta: l'eccezione che nega sta prima della regola generale che consente
+    # l'eccezione che nega sta prima della regola generale che consente
     regole = InsiemeRegole(
         scenario="prova",
         regole=[

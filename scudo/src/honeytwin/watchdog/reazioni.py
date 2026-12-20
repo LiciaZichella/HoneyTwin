@@ -5,7 +5,7 @@ nel sistema reale e una copia va nella trappola (Ombra). Con sospetto forte va s
 trappola e l'operatore vede che è in verifica (Devia). Con un attacco evidente non entra da
 nessuna parte e l'operatore vede che è stato fermato (Blocca).
 
-Le soglie vengono da config.py (variabili d'ambiente), non dal codice.
+Le soglie vengono da config.py (variabili d'ambiente).
 """
 
 from __future__ import annotations

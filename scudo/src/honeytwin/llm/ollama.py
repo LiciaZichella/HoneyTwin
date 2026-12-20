@@ -52,7 +52,7 @@ class ClienteOllama(ClienteLLM):
         r.raise_for_status()
         messaggio = r.json()["message"]
         # alcuni modelli Qwen3 ragionano comunque, anche con think: false; il ragionamento
-        # finisce con </think> e non deve arrivare né all'operatore né alle misure
+        # finisce con /think e non deve arrivare né all'operatore né alle misure
         contenuto = messaggio.get("content") or ""
         if "</think>" in contenuto:
             messaggio["content"] = contenuto.split("</think>", 1)[1].strip()

@@ -4,8 +4,8 @@ Riceve solo la richiesta dell'operatore e l'elenco dei tool, mai i dati letti.
 Chiede al modello un piano in JSON e lo restituisce come oggetto Piano immutabile.
 Da qui in poi i dati letti non possono aggiungere passi.
 
-Il nucleo non conosce lo scenario: ruolo, regole del dominio ed esempi arrivano da fuori
-(IstruzioniPianificatore), preparati da ogni scenario; senza, si usano istruzioni generiche.
+Il nucleo non conosce lo scenario: ruolo, regole del dominio ed esempi arrivano da
+IstruzioniPianificatore, preparati da ogni scenario; e senza, si usano istruzioni generiche.
 """
 
 from __future__ import annotations

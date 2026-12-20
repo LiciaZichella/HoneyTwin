@@ -142,7 +142,7 @@ function main() {
       const nomiClienti = NOMI[PROFILO];
       const aziende = AZIENDE[PROFILO];
       const daCreare = [
-        // gli account di test del README restano uguali in entrambe le istanze
+        // gli account di test restano uguali in entrambe le istanze
         { nome: "Amministratore", email: "admin@test.com", password: "admin", ruolo: "admin" },
         { nome: OPERATORI[PROFILO][0], email: "operatore@test.com", password: "operatore1", ruolo: "operatore" },
         { nome: nomiClienti[0], email: "cliente@test.com", password: "cliente1", ruolo: "cliente", azienda: aziende[0] },

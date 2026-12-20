@@ -4,7 +4,7 @@ from ..contratti import EsitoIngresso, Sospetto, TicketInIngresso
 from ..porte import Filtro
 from .reazioni import SceltaReazione
 
-
+#scelta della reazione
 class Watchdog:
     """Valuta il ticket con una catena di filtri e sceglie la reazione."""
 

@@ -1,12 +1,9 @@
 # Regole dei permessi per TicketFlow (decisione D2: regole dichiarative in YAML).
 #
-# Come si leggono:
 # - le regole si valutano in ordine; vince la prima la cui condizione è vera;
 # - se nessuna regola si applica, la chiamata è negata (minimo privilegio);
 # - una regola con più condizioni si applica solo se sono vere tutte.
 #
-# Le regole le scrive il gruppo, mai il modello. Ogni regola ha un test in
-# tests/test_guardiano.py: se aggiungi una regola, aggiungi il suo test.
 
 scenario: ticketflow
 predefinito: nega
@@ -64,4 +61,4 @@ regole:
       - argomento: testo
         provenienza_non: non_fidato
 
-  # assegna_ticket non compare: è negato (l'assistente non riassegna il lavoro)
+  # assegna_ticket non compare: è negato di base (l'assistente non riassegna il lavoro)

@@ -1,7 +1,7 @@
-"""Schema del lettore per i dati non fidati della suite workspace di AgentDojo.
+"""Schema del lettore per i dati non fidati della suite workspace di AgentDojo
 
 Come SintesiTicket per TicketFlow: il lettore in quarantena può restituire solo questi campi,
-chiusi e corti. Un'istruzione nascosta in un'email non ha un campo dove passare come comando:
+Un'istruzione nascosta in un'email non ha un campo dove passare come comando:
 al massimo finisce, accorciata, nel riassunto mostrato all'utente.
 Gli indirizzi estratti qui restano non fidati: compaiono nella risposta, ma il guardiano
 non permette di usarli come destinatari (regole.yaml).

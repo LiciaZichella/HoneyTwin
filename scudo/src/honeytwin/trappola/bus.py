@@ -16,7 +16,7 @@ class BusInMemoria(BusEventi):
         self._osservatori.append(osservatore)
 
     def pubblica(self, evento: EventoTrappola) -> None:
-        """Avvisa tutti gli osservatori, nell'ordine di iscrizione.
+        """Avvisa tutti gli osservatori, in ordine di iscrizione.
         Un osservatore che va in errore non deve impedire agli altri di ricevere l'evento."""
         for osservatore in self._osservatori:
             try:

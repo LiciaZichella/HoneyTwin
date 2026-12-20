@@ -1,7 +1,7 @@
 # Solo per un PC con scheda video NVIDIA. Si aggiunge al compose normale:
 #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile llm up -d
 # Dà la GPU ai due Ollama. OLLAMA_KEEP_ALIVE è breve perché con 8 GB di memoria video
-# ci sta un modello alla volta: quello che non lavora libera la memoria dopo un minuto.
+# ci sta un modello alla volta: quello che non lavora libera la memoria in un minuto.
 services:
   ollama:
     environment:

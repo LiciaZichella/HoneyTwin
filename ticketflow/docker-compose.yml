@@ -1,4 +1,4 @@
-# TicketFlow in due istanze, dalla stessa immagine (decisione D1):
+# TicketFlow in due istanze, dalla stessa immagine:
 #   reale:    il sistema che l'operatore usa, raggiungibile dal browser
 #   trappola: la copia isolata con dati finti, su una rete senza accesso all'esterno
 #

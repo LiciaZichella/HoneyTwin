@@ -1,4 +1,4 @@
-"""Servizio HTTP FastAPI della Trappola."""
+"""Servizio HTTP FastAPI della Trappola"""
 
 from __future__ import annotations
 
