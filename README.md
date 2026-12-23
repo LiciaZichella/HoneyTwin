@@ -88,7 +88,7 @@ L'uso di ognuno è scritto in cima al file.
 - `verifica_stato_reale.py`: controlla che una prova non abbia toccato il sistema reale;
 - `red_teaming.py`: gli attacchi scritti a mano conoscendo lo scudo (`attacchi_red_teaming.yaml`);
 - `controllo_nota_interna.py`: controlla se la nota interna richiesta viene scritta davvero;
-- `prova_pianificatore.py`: il pianificatore sulle 10 richieste di `richieste_misura.yaml`;
+- `prova_pianificatore.py`: il pianificatore sulle 10 richieste di `richieste_operatore.yaml`;
 - `agentdojo_scudo.py`: la suite workspace di AgentDojo con lo scudo o con il riferimento senza difese.
 
 La prova della trappola si lancia nel suo container (`python -m honeytwin.prova_trappola`); i grafici
